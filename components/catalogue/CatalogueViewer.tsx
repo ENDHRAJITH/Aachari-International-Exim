@@ -1,759 +1,733 @@
-// 'use client'
+ 'use client'
 
-// import { useState, useRef, useCallback, useEffect } from 'react'
-// import { Document, Page, pdfjs } from 'react-pdf'
-// import HTMLFlipBook from 'react-pageflip'
-// import React from 'react'
-// import {
-//   X,
-//   ChevronLeft,
-//   ChevronRight,
-//   ZoomIn,
-//   ZoomOut,
-//   Download,
-//   BookOpen,
-//   Volume2,
-//   VolumeX,
-//   Maximize2,
-//   Minimize2,
-// } from 'lucide-react'
-// import 'react-pdf/dist/Page/AnnotationLayer.css'
-// import 'react-pdf/dist/Page/TextLayer.css'
+import {
+  forwardRef,
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  useSyncExternalStore,
+} from 'react'
+import HTMLFlipBook from 'react-pageflip'
+import { pdfjs } from 'react-pdf'
+import {
+  X,
+  ChevronLeft,
+  ChevronRight,
+  ZoomIn,
+  ZoomOut,
+  Download,
+  BookOpen,
+  Volume2,
+  VolumeX,
+  Maximize2,
+  Minimize2,
+} from 'lucide-react'
 
-// pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
 
-// // ─── Types ───────────────────────────────────────────────────────────────────
+// ─── Types ───────────────────────────────────────────────────────────────────
 
-// interface CatalogueViewerProps {
-//   fileUrl: string
-//   name: string
-//   onClose: () => void
-// }
-
-// // ─── Sound engine (Web Audio API — no external dep) ──────────────────────────
-
-// function createPageFlipSound(ctx: AudioContext) {
-//   const duration = 0.18
-//   const now = ctx.currentTime
-
-//   // Swoosh layer
-//   const bufferSize = ctx.sampleRate * duration
-//   const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate)
-//   const data = buffer.getChannelData(0)
-//   for (let i = 0; i < bufferSize; i++) {
-//     data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / bufferSize, 1.5)
-//   }
-//   const noise = ctx.createBufferSource()
-//   noise.buffer = buffer
-
-//   // Band-pass filter — make it papery
-//   const filter = ctx.createBiquadFilter()
-//   filter.type = 'bandpass'
-//   filter.frequency.setValueAtTime(1800, now)
-//   filter.frequency.exponentialRampToValueAtTime(800, now + duration)
-//   filter.Q.value = 0.8
-
-//   // Gentle thud at the end
-//   const osc = ctx.createOscillator()
-//   osc.type = 'sine'
-//   osc.frequency.setValueAtTime(120, now + duration * 0.7)
-//   osc.frequency.exponentialRampToValueAtTime(60, now + duration)
-//   const oscGain = ctx.createGain()
-//   oscGain.gain.setValueAtTime(0, now + duration * 0.7)
-//   oscGain.gain.linearRampToValueAtTime(0.18, now + duration * 0.8)
-//   oscGain.gain.linearRampToValueAtTime(0, now + duration + 0.04)
-//   osc.connect(oscGain)
-//   oscGain.connect(ctx.destination)
-//   osc.start(now + duration * 0.7)
-//   osc.stop(now + duration + 0.05)
-
-//   const gainNode = ctx.createGain()
-//   gainNode.gain.setValueAtTime(0.35, now)
-//   gainNode.gain.linearRampToValueAtTime(0, now + duration)
-
-//   noise.connect(filter)
-//   filter.connect(gainNode)
-//   gainNode.connect(ctx.destination)
-//   noise.start(now)
-//   noise.stop(now + duration)
-// }
-
-// // ─── Individual flip page ─────────────────────────────────────────────────────
-
-// const FlipPage = React.forwardRef<
-//   HTMLDivElement,
-//   {
-//     pageNumber: number
-//     numPages: number
-//     scale: number
-//     fileUrl: string
-//     isLeft: boolean
-//   }
-// >(({ pageNumber, numPages, scale, fileUrl, isLeft }, ref) => {
-//   return (
-//     <div
-//       ref={ref}
-//       style={{
-//         width: '100%',
-//         height: '100%',
-//         background: '#111',
-//         display: 'flex',
-//         alignItems: 'center',
-//         justifyContent: 'center',
-//         position: 'relative',
-//         overflow: 'hidden',
-//       }}
-//     >
-//       {/* Paper texture overlay */}
-//       <div
-//         style={{
-//           position: 'absolute',
-//           inset: 0,
-//           backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='300' height='300'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.75' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='300' height='300' filter='url(%23n)' opacity='0.03'/%3E%3C/svg%3E")`,
-//           opacity: 0.6,
-//           pointerEvents: 'none',
-//           zIndex: 2,
-//         }}
-//       />
-
-//       {/* Spine edge shadow */}
-//       <div
-//         style={{
-//           position: 'absolute',
-//           top: 0,
-//           [isLeft ? 'right' : 'left']: 0,
-//           width: '18px',
-//           height: '100%',
-//           background: isLeft
-//             ? 'linear-gradient(to left, rgba(0,0,0,0.55) 0%, transparent 100%)'
-//             : 'linear-gradient(to right, rgba(0,0,0,0.55) 0%, transparent 100%)',
-//           zIndex: 3,
-//           pointerEvents: 'none',
-//         }}
-//       />
-
-//       {/* Page PDF content */}
-//       <Document file={fileUrl} loading={null} error={null}>
-//         <Page
-//           pageNumber={pageNumber}
-//           scale={scale}
-//           renderAnnotationLayer={false}
-//           renderTextLayer={false}
-//         />
-//       </Document>
-
-//       {/* Page number */}
-//       <div
-//         style={{
-//           position: 'absolute',
-//           bottom: '10px',
-//           [isLeft ? 'left' : 'right']: '14px',
-//           fontSize: '10px',
-//           color: 'rgba(255,255,255,0.25)',
-//           fontFamily: 'var(--font-sans, sans-serif)',
-//           letterSpacing: '0.1em',
-//           zIndex: 4,
-//         }}
-//       >
-//         {pageNumber} / {numPages}
-//       </div>
-//     </div>
-//   )
-// })
-// FlipPage.displayName = 'FlipPage'
-
-// // ─── Main component ───────────────────────────────────────────────────────────
-
-// export default function CatalogueViewer({ fileUrl, name, onClose }: CatalogueViewerProps) {
-//   const [numPages, setNumPages] = useState(0)
-//   const [isLoaded, setIsLoaded] = useState(false)
-//   const [currentSpread, setCurrentSpread] = useState(0)
-//   const [scale, setScale] = useState(0.68)
-//   const [soundOn, setSoundOn] = useState(true)
-//   const [isFullscreen, setIsFullscreen] = useState(false)
-//   const [flipDir, setFlipDir] = useState<'next' | 'prev' | null>(null)
-
-//   const bookRef = useRef<any>(null)
-//   const audioCtxRef = useRef<AudioContext | null>(null)
-//   const containerRef = useRef<HTMLDivElement>(null)
-
-//   // Audio context (lazy — must be after user gesture)
-//   const getAudioCtx = useCallback(() => {
-//     if (!audioCtxRef.current) {
-//       audioCtxRef.current = new (window.AudioContext || (window as any).webkitAudioContext)()
-//     }
-//     return audioCtxRef.current
-//   }, [])
-
-//   const playFlip = useCallback(() => {
-//     if (!soundOn) return
-//     try {
-//       const ctx = getAudioCtx()
-//       if (ctx.state === 'suspended') ctx.resume()
-//       createPageFlipSound(ctx)
-//     } catch (_) {}
-//   }, [soundOn, getAudioCtx])
-
-//   const goNext = useCallback(() => {
-//     setFlipDir('next')
-//     playFlip()
-//     bookRef.current?.pageFlip()?.flipNext()
-//   }, [playFlip])
-
-//   const goPrev = useCallback(() => {
-//     setFlipDir('prev')
-//     playFlip()
-//     bookRef.current?.pageFlip()?.flipPrev()
-//   }, [playFlip])
-
-//   const handleFlip = useCallback((e: { data: number }) => {
-//     setCurrentSpread(Math.floor(e.data / 2))
-//     setFlipDir(null)
-//   }, [])
-
-//   // Keyboard navigation
-//   useEffect(() => {
-//     const handler = (e: KeyboardEvent) => {
-//       if (e.key === 'ArrowRight') goNext()
-//       if (e.key === 'ArrowLeft') goPrev()
-//       if (e.key === 'Escape') onClose()
-//     }
-//     window.addEventListener('keydown', handler)
-//     return () => window.removeEventListener('keydown', handler)
-//   }, [goNext, goPrev, onClose])
-
-//   // Fullscreen
-//   const toggleFullscreen = useCallback(() => {
-//     if (!document.fullscreenElement) {
-//       containerRef.current?.requestFullscreen()
-//       setIsFullscreen(true)
-//     } else {
-//       document.exitFullscreen()
-//       setIsFullscreen(false)
-//     }
-//   }, [])
-
-//   useEffect(() => {
-//     const handler = () => setIsFullscreen(!!document.fullscreenElement)
-//     document.addEventListener('fullscreenchange', handler)
-//     return () => document.removeEventListener('fullscreenchange', handler)
-//   }, [])
-
-//   const totalSpreads = Math.ceil(numPages / 2)
-//   const leftPageNum = currentSpread * 2 + 1
-//   const rightPageNum = currentSpread * 2 + 2
-
-//   // Flipbook page dimensions
-//   const PAGE_W = 360
-//   const PAGE_H = 500
-
-//   return (
-//     <>
-//       <style>{`
-//         @keyframes catalogueFadeIn {
-//           from { opacity: 0; transform: translate(-50%,-47%) scale(0.96); }
-//           to   { opacity: 1; transform: translate(-50%,-50%) scale(1); }
-//         }
-//         @keyframes catalogueGlow {
-//           0%, 100% { box-shadow: 0 0 60px rgba(255,140,60,0.08), 0 0 120px rgba(255,100,40,0.04); }
-//           50%       { box-shadow: 0 0 80px rgba(255,160,80,0.14), 0 0 160px rgba(255,120,50,0.07); }
-//         }
-//         @keyframes spineGlow {
-//           0%, 100% { opacity: 0.6; }
-//           50%       { opacity: 1; }
-//         }
-//         @keyframes pageFlipIn {
-//           from { opacity: 0.7; }
-//           to   { opacity: 1; }
-//         }
-//         .catalogue-ctrl-btn {
-//           width: 32px; height: 32px;
-//           border-radius: 8px; border: none;
-//           background: rgba(255,255,255,0.07);
-//           color: rgba(255,255,255,0.75);
-//           cursor: pointer;
-//           display: flex; align-items: center; justify-content: center;
-//           transition: background 0.15s, color 0.15s, transform 0.1s;
-//         }
-//         .catalogue-ctrl-btn:hover:not(:disabled) {
-//           background: rgba(255,255,255,0.14);
-//           color: #fff;
-//         }
-//         .catalogue-ctrl-btn:active:not(:disabled) { transform: scale(0.93); }
-//         .catalogue-ctrl-btn:disabled {
-//           opacity: 0.22; cursor: not-allowed;
-//         }
-//         .catalogue-nav-btn {
-//           width: 44px; height: 44px;
-//           border-radius: 50%; border: 1px solid rgba(255,255,255,0.1);
-//           background: rgba(20,20,20,0.85);
-//           color: rgba(255,255,255,0.8);
-//           cursor: pointer;
-//           display: flex; align-items: center; justify-content: center;
-//           backdrop-filter: blur(8px);
-//           transition: background 0.2s, border-color 0.2s, transform 0.15s;
-//           z-index: 10;
-//           flex-shrink: 0;
-//         }
-//         .catalogue-nav-btn:hover:not(:disabled) {
-//           background: rgba(255,140,60,0.18);
-//           border-color: rgba(255,140,60,0.35);
-//           color: #FFB07A;
-//           transform: scale(1.08);
-//         }
-//         .catalogue-nav-btn:disabled { opacity: 0.18; cursor: not-allowed; }
-//         .stf__parent { background: transparent !important; }
-//         .flip-page-canvas canvas { display: block; }
-//         .catalogue-modal:fullscreen { border-radius: 0; width: 100vw !important; height: 100vh !important; }
-//         .catalogue-modal:-webkit-full-screen { border-radius: 0; }
-//       `}</style>
-
-//       {/* ── Backdrop ── */}
-//       <div
-//         onClick={onClose}
-//         style={{
-//           position: 'fixed',
-//           inset: 0,
-//           background: 'rgba(0,0,0,0.82)',
-//           backdropFilter: 'blur(6px)',
-//           WebkitBackdropFilter: 'blur(6px)',
-//           zIndex: 1001,
-//         }}
-//       />
-
-//       {/* ── Modal shell ── */}
-//       <div
-//         ref={containerRef}
-//         className="catalogue-modal"
-//         onClick={(e) => e.stopPropagation()}
-//         style={{
-//           position: 'fixed',
-//           top: '50%',
-//           left: '50%',
-//           transform: 'translate(-50%, -50%)',
-//           width: '97%',
-//           maxWidth: '900px',
-//           height: '92vh',
-//           background: '#0D0D0D',
-//           borderRadius: '22px',
-//           zIndex: 1002,
-//           overflow: 'hidden',
-//           display: 'flex',
-//           flexDirection: 'column',
-//           border: '1px solid rgba(255,255,255,0.07)',
-//           animation: 'catalogueFadeIn 0.3s cubic-bezier(0.34,1.2,0.64,1) forwards, catalogueGlow 4s ease-in-out 0.3s infinite',
-//         }}
-//       >
-//         {/* ── Top header bar ── */}
-//         <div
-//           style={{
-//             display: 'flex',
-//             alignItems: 'center',
-//             justifyContent: 'space-between',
-//             padding: '11px 16px',
-//             background: 'linear-gradient(135deg, #181818 0%, #2A1508 60%, #3D1F08 100%)',
-//             borderBottom: '1px solid rgba(255,160,80,0.1)',
-//             flexShrink: 0,
-//             gap: '12px',
-//           }}
-//         >
-//           {/* Left — icon + name */}
-//           <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
-//             <div
-//               style={{
-//                 width: '28px',
-//                 height: '28px',
-//                 borderRadius: '7px',
-//                 background: 'linear-gradient(135deg,#FF8C3A,#C0440A)',
-//                 display: 'flex',
-//                 alignItems: 'center',
-//                 justifyContent: 'center',
-//                 flexShrink: 0,
-//               }}
-//             >
-//               <BookOpen size={14} color="#fff" />
-//             </div>
-//             <div style={{ minWidth: 0 }}>
-//               <div
-//                 style={{
-//                   fontSize: '13px',
-//                   fontWeight: 600,
-//                   color: '#fff',
-//                   overflow: 'hidden',
-//                   textOverflow: 'ellipsis',
-//                   whiteSpace: 'nowrap',
-//                   maxWidth: '220px',
-//                 }}
-//               >
-//                 {name}
-//               </div>
-//               {isLoaded && (
-//                 <div style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)', marginTop: '1px' }}>
-//                   {numPages} pages · PDF
-//                 </div>
-//               )}
-//             </div>
-//           </div>
-
-//           {/* Right — controls */}
-//           <div style={{ display: 'flex', alignItems: 'center', gap: '5px', flexShrink: 0 }}>
-//             {/* Page indicator */}
-//             {isLoaded && (
-//               <div
-//                 style={{
-//                   padding: '4px 10px',
-//                   borderRadius: '6px',
-//                   background: 'rgba(255,255,255,0.05)',
-//                   border: '1px solid rgba(255,255,255,0.08)',
-//                   color: 'rgba(255,255,255,0.5)',
-//                   fontSize: '11px',
-//                   marginRight: '4px',
-//                   whiteSpace: 'nowrap',
-//                 }}
-//               >
-//                 {leftPageNum}
-//                 {rightPageNum <= numPages ? `–${rightPageNum}` : ''} / {numPages}
-//               </div>
-//             )}
-
-//             <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.08)' }} />
-
-//             <button
-//               className="catalogue-ctrl-btn"
-//               onClick={() => setScale((s) => Math.max(0.4, +(s - 0.1).toFixed(1)))}
-//               disabled={scale <= 0.4}
-//               title="Zoom out"
-//             >
-//               <ZoomOut size={14} />
-//             </button>
-//             <span style={{ fontSize: '10px', color: 'rgba(255,255,255,0.3)', minWidth: '30px', textAlign: 'center' }}>
-//               {Math.round(scale * 100)}%
-//             </span>
-//             <button
-//               className="catalogue-ctrl-btn"
-//               onClick={() => setScale((s) => Math.min(1.4, +(s + 0.1).toFixed(1)))}
-//               disabled={scale >= 1.4}
-//               title="Zoom in"
-//             >
-//               <ZoomIn size={14} />
-//             </button>
-
-//             <div style={{ width: '1px', height: '20px', background: 'rgba(255,255,255,0.08)' }} />
-
-//             <button
-//               className="catalogue-ctrl-btn"
-//               onClick={() => setSoundOn((v) => !v)}
-//               title={soundOn ? 'Mute sound' : 'Enable sound'}
-//             >
-//               {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
-//             </button>
-
-//             <button
-//               className="catalogue-ctrl-btn"
-//               onClick={toggleFullscreen}
-//               title="Fullscreen"
-//             >
-//               {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
-//             </button>
-
-//             <a
-//               href={fileUrl}
-//               download
-//               className="catalogue-ctrl-btn"
-//               title="Download PDF"
-//               style={{ textDecoration: 'none' }}
-//             >
-//               <Download size={14} />
-//             </a>
-
-//             <button className="catalogue-ctrl-btn" onClick={onClose} title="Close">
-//               <X size={14} />
-//             </button>
-//           </div>
-//         </div>
-
-//         {/* ── Book stage ── */}
-//         <div
-//           style={{
-//             flex: 1,
-//             overflow: 'hidden',
-//             display: 'flex',
-//             alignItems: 'center',
-//             justifyContent: 'center',
-//             gap: '20px',
-//             padding: '24px 16px 20px',
-//             background: 'radial-gradient(ellipse 70% 70% at 50% 55%, #1A1008 0%, #0A0A0A 100%)',
-//             position: 'relative',
-//           }}
-//         >
-//           {/* Ambient floor glow */}
-//           <div
-//             style={{
-//               position: 'absolute',
-//               bottom: '10%',
-//               left: '50%',
-//               transform: 'translateX(-50%)',
-//               width: '60%',
-//               height: '40px',
-//               background: 'radial-gradient(ellipse, rgba(255,120,40,0.12) 0%, transparent 70%)',
-//               pointerEvents: 'none',
-//               zIndex: 0,
-//             }}
-//           />
-
-//           {/* Preload: get numPages silently */}
-//           {!isLoaded && (
-//             <div style={{ position: 'absolute', opacity: 0, pointerEvents: 'none' }}>
-//               <Document
-//                 file={fileUrl}
-//                 onLoadSuccess={({ numPages: n }) => {
-//                   setNumPages(n)
-//                   setIsLoaded(true)
-//                 }}
-//               >
-//                 <Page pageNumber={1} scale={0.05} renderAnnotationLayer={false} renderTextLayer={false} />
-//               </Document>
-//             </div>
-//           )}
-
-//           {/* Loading state */}
-//           {!isLoaded && (
-//             <div
-//               style={{
-//                 display: 'flex',
-//                 flexDirection: 'column',
-//                 alignItems: 'center',
-//                 gap: '14px',
-//                 color: 'rgba(255,255,255,0.3)',
-//               }}
-//             >
-//               <BookOpen size={32} strokeWidth={1} />
-//               <span style={{ fontSize: '13px', letterSpacing: '0.06em' }}>Opening catalogue…</span>
-//             </div>
-//           )}
-
-//           {/* ── Prev button ── */}
-//           {isLoaded && (
-//             <button
-//               className="catalogue-nav-btn"
-//               onClick={goPrev}
-//               disabled={currentSpread <= 0}
-//               title="Previous page"
-//               style={{ zIndex: 10 }}
-//             >
-//               <ChevronLeft size={20} />
-//             </button>
-//           )}
-
-//           {/* ── Flip book ── */}
-//           {isLoaded && numPages > 0 && (
-//             <div
-//               style={{
-//                 position: 'relative',
-//                 zIndex: 5,
-//                 // 3D perspective wrapper
-//                 filter: 'drop-shadow(0 32px 64px rgba(0,0,0,0.85)) drop-shadow(0 8px 20px rgba(255,100,40,0.08))',
-//               }}
-//             >
-//               {/* Book top edge highlight */}
-//               <div
-//                 style={{
-//                   position: 'absolute',
-//                   top: '-2px',
-//                   left: '8px',
-//                   right: '8px',
-//                   height: '2px',
-//                   background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.08) 30%, rgba(255,255,255,0.12) 50%, rgba(255,255,255,0.08) 70%, transparent 100%)',
-//                   borderRadius: '2px 2px 0 0',
-//                   zIndex: 6,
-//                   pointerEvents: 'none',
-//                 }}
-//               />
-
-//               {/* Spine center line */}
-//               <div
-//                 style={{
-//                   position: 'absolute',
-//                   top: 0,
-//                   left: '50%',
-//                   transform: 'translateX(-50%)',
-//                   width: '6px',
-//                   height: '100%',
-//                   background: 'linear-gradient(to right, rgba(0,0,0,0.7) 0%, rgba(255,160,80,0.08) 50%, rgba(0,0,0,0.7) 100%)',
-//                   zIndex: 8,
-//                   pointerEvents: 'none',
-//                   animation: 'spineGlow 3s ease-in-out infinite',
-//                 }}
-//               />
-
-//               {/* @ts-ignore */}
-//               <HTMLFlipBook
-//                 ref={bookRef}
-//                 width={PAGE_W}
-//                 height={PAGE_H}
-//                 size="fixed"
-//                 minWidth={PAGE_W}
-//                 maxWidth={PAGE_W}
-//                 minHeight={PAGE_H}
-//                 maxHeight={PAGE_H}
-//                 drawShadow={true}
-//                 flippingTime={700}
-//                 usePortrait={false}
-//                 startPage={0}
-//                 showCover={true}
-//                 mobileScrollSupport={false}
-//                 onFlip={handleFlip}
-//                 style={{ borderRadius: '3px' }}
-//                 className="flip-page-canvas"
-//               >
-//                 {Array.from({ length: numPages }, (_, i) => (
-//                   <FlipPage
-//                     key={i + 1}
-//                     pageNumber={i + 1}
-//                     numPages={numPages}
-//                     scale={scale}
-//                     fileUrl={fileUrl}
-//                     isLeft={i % 2 === 0}
-//                   />
-//                 ))}
-//               </HTMLFlipBook>
-//             </div>
-//           )}
-
-//           {/* ── Next button ── */}
-//           {isLoaded && (
-//             <button
-//               className="catalogue-nav-btn"
-//               onClick={goNext}
-//               disabled={currentSpread >= totalSpreads - 1}
-//               title="Next page"
-//               style={{ zIndex: 10 }}
-//             >
-//               <ChevronRight size={20} />
-//             </button>
-//           )}
-//         </div>
-
-//         {/* ── Bottom hint bar ── */}
-//         {isLoaded && (
-//           <div
-//             style={{
-//               flexShrink: 0,
-//               padding: '8px 20px',
-//               background: 'rgba(255,255,255,0.02)',
-//               borderTop: '1px solid rgba(255,255,255,0.04)',
-//               display: 'flex',
-//               alignItems: 'center',
-//               justifyContent: 'center',
-//               gap: '20px',
-//             }}
-//           >
-//             {[
-//               { icon: '←→', label: 'Arrow keys to navigate' },
-//               { icon: '🖱', label: 'Click page edges to flip' },
-//               { icon: '⎋', label: 'Esc to close' },
-//             ].map((h) => (
-//               <span
-//                 key={h.label}
-//                 style={{
-//                   fontSize: '10px',
-//                   color: 'rgba(255,255,255,0.2)',
-//                   display: 'flex',
-//                   alignItems: 'center',
-//                   gap: '5px',
-//                   letterSpacing: '0.04em',
-//                 }}
-//               >
-//                 <span style={{ fontSize: '11px' }}>{h.icon}</span>
-//                 {h.label}
-//               </span>
-//             ))}
-//           </div>
-//         )}
-//       </div>
-//     </>
-//   )
-// }
-'use client'
 interface CatalogueViewerProps {
   fileUrl: string
   name: string
   onClose: () => void
 }
 
- export default function CatalogueViewer({ fileUrl, name, onClose }: CatalogueViewerProps) {
+type PDFDoc = Awaited<ReturnType<typeof pdfjs.getDocument>['promise']>
+
+// ─── Module-level caches (survive close / re-open → instant 2nd open) ────────
+
+const docCache = new Map<string, Promise<PDFDoc>>()
+
+function loadDoc(url: string): Promise<PDFDoc> {
+  let p = docCache.get(url)
+  if (!p) {
+    p = pdfjs.getDocument({ url }).promise
+    p.catch(() => docCache.delete(url))
+    docCache.set(url, p)
+  }
+  return p
+}
+
+/** Holds rendered page images (blob URLs). Components subscribe per page,
+ *  so a finished render only re-renders that one page, never the flipbook. */
+class PageStore {
+  private urls = new Map<number, string>()
+  private subs = new Map<number, Set<() => void>>()
+  pending = new Set<number>()
+
+  get = (n: number) => this.urls.get(n)
+  has = (n: number) => this.urls.has(n)
+  keys = () => Array.from(this.urls.keys())
+
+  set(n: number, url: string) {
+    this.urls.set(n, url)
+    this.emit(n)
+  }
+
+  delete(n: number) {
+    const u = this.urls.get(n)
+    if (!u) return
+    URL.revokeObjectURL(u)
+    this.urls.delete(n)
+    this.emit(n)
+  }
+
+  subscribe = (n: number, cb: () => void) => {
+    let s = this.subs.get(n)
+    if (!s) {
+      s = new Set()
+      this.subs.set(n, s)
+    }
+    s.add(cb)
+    return () => {
+      s!.delete(cb)
+    }
+  }
+
+  private emit(n: number) {
+    this.subs.get(n)?.forEach((cb) => cb())
+  }
+}
+
+const stores = new Map<string, PageStore>()
+function getStore(url: string) {
+  let s = stores.get(url)
+  if (!s) {
+    s = new PageStore()
+    stores.set(url, s)
+  }
+  return s
+}
+
+function targetWidth() {
+  return typeof window !== 'undefined' && window.innerWidth < 700 ? 800 : 1100
+}
+
+/** Render one PDF page → JPEG blob URL (once). */
+async function ensurePage(doc: PDFDoc, n: number, store: PageStore, targetW: number) {
+  if (store.has(n) || store.pending.has(n) || n < 1 || n > doc.numPages) return
+  store.pending.add(n)
+  try {
+    const page = await doc.getPage(n)
+    const base = page.getViewport({ scale: 1 })
+    const viewport = page.getViewport({ scale: targetW / base.width })
+
+    const canvas = document.createElement('canvas')
+    canvas.width = Math.floor(viewport.width)
+    canvas.height = Math.floor(viewport.height)
+    const ctx = canvas.getContext('2d', { alpha: false })!
+    ctx.fillStyle = '#fff'
+    ctx.fillRect(0, 0, canvas.width, canvas.height)
+
+    await page.render({ canvasContext: ctx, viewport, canvas } as any).promise
+
+    const blob = await new Promise<Blob | null>((res) =>
+      canvas.toBlob(res, 'image/jpeg', 0.85)
+    )
+    canvas.width = canvas.height = 0 // free canvas memory
+    page.cleanup()
+    if (blob) store.set(n, URL.createObjectURL(blob))
+  } catch {
+    // ignore — page will retry on next window pass
+  } finally {
+    store.pending.delete(n)
+  }
+}
+
+/** Call this from the page (idle / hover) so the viewer opens instantly. */
+export async function preloadCatalogue(fileUrl: string) {
+  try {
+    const doc = await loadDoc(fileUrl)
+    const store = getStore(fileUrl)
+    const w = targetWidth()
+    for (const n of [1, 2, 3]) await ensurePage(doc, n, store, w)
+  } catch {
+    /* noop */
+  }
+}
+
+// ─── Sound (buffer generated once, reused on every flip) ─────────────────────
+
+let noiseBuffer: AudioBuffer | null = null
+
+function playFlipSound(ctx: AudioContext) {
+  const duration = 0.18
+  const now = ctx.currentTime
+
+  if (!noiseBuffer || noiseBuffer.sampleRate !== ctx.sampleRate) {
+    const size = Math.floor(ctx.sampleRate * duration)
+    noiseBuffer = ctx.createBuffer(1, size, ctx.sampleRate)
+    const data = noiseBuffer.getChannelData(0)
+    for (let i = 0; i < size; i++) {
+      data[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / size, 1.5)
+    }
+  }
+
+  const noise = ctx.createBufferSource()
+  noise.buffer = noiseBuffer
+
+  const filter = ctx.createBiquadFilter()
+  filter.type = 'bandpass'
+  filter.frequency.setValueAtTime(1800, now)
+  filter.frequency.exponentialRampToValueAtTime(800, now + duration)
+  filter.Q.value = 0.8
+
+  const gain = ctx.createGain()
+  gain.gain.setValueAtTime(0.35, now)
+  gain.gain.linearRampToValueAtTime(0, now + duration)
+
+  noise.connect(filter)
+  filter.connect(gain)
+  gain.connect(ctx.destination)
+  noise.start(now)
+  noise.stop(now + duration)
+}
+
+// ─── Page components ─────────────────────────────────────────────────────────
+
+function PageImage({ store, n }: { store: PageStore; n: number }) {
+  const subscribe = useCallback((cb: () => void) => store.subscribe(n, cb), [store, n])
+  const src = useSyncExternalStore(
+    subscribe,
+    () => store.get(n),
+    () => undefined
+  )
+  return src ? (
+    <img src={src} alt={`Page ${n}`} draggable={false} decoding="async" />
+  ) : (
+    <div className="cat-skeleton">{n}</div>
+  )
+}
+
+const FlipPage = forwardRef<
+  HTMLDivElement,
+  { pageNumber: number; numPages: number; store: PageStore }
+>(({ pageNumber, numPages, store }, ref) => {
+  const isLeft = pageNumber % 2 === 0
+  const hard = pageNumber === 1 || pageNumber === numPages
+  return (
+    <div ref={ref} className="cat-page" data-density={hard ? 'hard' : 'soft'}>
+      <PageImage store={store} n={pageNumber} />
+      <div className={`cat-spine ${isLeft ? 'cat-spine-r' : 'cat-spine-l'}`} />
+      <div className={`cat-pnum ${isLeft ? 'cat-pnum-l' : 'cat-pnum-r'}`}>
+        {pageNumber} / {numPages}
+      </div>
+    </div>
+  )
+})
+FlipPage.displayName = 'FlipPage'
+
+// ─── Main component ──────────────────────────────────────────────────────────
+
+const ZOOM_MIN = 0.6
+const ZOOM_MAX = 1.4
+
+export default function CatalogueViewer({ fileUrl, name, onClose }: CatalogueViewerProps) {
+  const store = useMemo(() => getStore(fileUrl), [fileUrl])
+
+  const [doc, setDoc] = useState<PDFDoc | null>(null)
+  const [numPages, setNumPages] = useState(0)
+  const [ratio, setRatio] = useState(0.707) // width / height of page 1
+  const [error, setError] = useState(false)
+  const [currentIdx, setCurrentIdx] = useState(0)
+  const [zoom, setZoom] = useState(1)
+  const [soundOn, setSoundOn] = useState(true)
+  const [isFullscreen, setIsFullscreen] = useState(false)
+  const [stage, setStage] = useState({ w: 0, h: 0 })
+
+  const bookRef = useRef<any>(null)
+  const containerRef = useRef<HTMLDivElement>(null)
+  const stageRef = useRef<HTMLDivElement>(null)
+  const audioCtxRef = useRef<AudioContext | null>(null)
+  const soundOnRef = useRef(true)
+  const idxRef = useRef(0)
+  const renderToken = useRef(0)
+
+  soundOnRef.current = soundOn
+
+  // ── Load PDF once (shared module cache) ──
+  useEffect(() => {
+    let alive = true
+    loadDoc(fileUrl)
+      .then(async (d) => {
+        const p1 = await d.getPage(1)
+        const vp = p1.getViewport({ scale: 1 })
+        if (!alive) return
+        setRatio(vp.width / vp.height)
+        setNumPages(d.numPages)
+        setDoc(d)
+      })
+      .catch(() => alive && setError(true))
+    return () => {
+      alive = false
+    }
+  }, [fileUrl])
+
+  // ── Render only the pages around the current spread ──
+  useEffect(() => {
+    if (!doc) return
+    const token = ++renderToken.current
+    const center = currentIdx + 1
+    const w = targetWidth()
+
+    const wanted: number[] = []
+    for (let n = center - 3; n <= center + 6; n++) {
+      if (n >= 1 && n <= doc.numPages) wanted.push(n)
+    }
+    wanted.sort((a, b) => Math.abs(a - center) - Math.abs(b - center))
+
+    ;(async () => {
+      for (const n of wanted) {
+        if (renderToken.current !== token) return
+        if (store.has(n)) continue
+        await ensurePage(doc, n, store, w)
+        // let the browser breathe (keeps flip animation smooth)
+        await new Promise((r) => setTimeout(r, 16))
+      }
+      // free memory of far-away pages
+      store.keys().forEach((k) => {
+        if (Math.abs(k - center) > 12) store.delete(k)
+      })
+    })()
+  }, [doc, currentIdx, store])
+
+  // ── Measure stage (debounced) ──
+  useEffect(() => {
+    const el = stageRef.current
+    if (!el) return
+    const measure = () => {
+      const r = el.getBoundingClientRect()
+      setStage((s) =>
+        Math.abs(s.w - r.width) < 2 && Math.abs(s.h - r.height) < 2
+          ? s
+          : { w: Math.round(r.width), h: Math.round(r.height) }
+      )
+    }
+    measure()
+    let t: ReturnType<typeof setTimeout>
+    const ro = new ResizeObserver(() => {
+      clearTimeout(t)
+      t = setTimeout(measure, 120)
+    })
+    ro.observe(el)
+    return () => {
+      clearTimeout(t)
+      ro.disconnect()
+    }
+  }, [])
+
+  const layout = useMemo(() => {
+    if (!stage.w || !stage.h) return null
+    const isMobile = stage.w < 700
+    const padX = isMobile ? 12 : 76
+    const padY = 22
+    const availW = stage.w - padX * 2
+    const availH = stage.h - padY * 2
+    const spreadW = isMobile ? availW : availW / 2
+    const pageH = Math.floor(Math.min(availH, spreadW / ratio))
+    const pageW = Math.floor(pageH * ratio)
+    return { isMobile, pageW, pageH, bookW: isMobile ? pageW : pageW * 2 }
+  }, [stage, ratio])
+
+  // ── Flip handlers ──
+  const goNext = useCallback(() => bookRef.current?.pageFlip()?.flipNext(), [])
+  const goPrev = useCallback(() => bookRef.current?.pageFlip()?.flipPrev(), [])
+
+  const handleFlip = useCallback((e: { data: number }) => {
+    idxRef.current = e.data
+    setCurrentIdx(e.data)
+  }, [])
+
+  const handleState = useCallback((e: { data: string }) => {
+    if (e.data !== 'flipping' || !soundOnRef.current) return
+    try {
+      if (!audioCtxRef.current) {
+        audioCtxRef.current = new (window.AudioContext ||
+          (window as any).webkitAudioContext)()
+      }
+      const ctx = audioCtxRef.current
+      if (ctx.state === 'suspended') ctx.resume()
+      playFlipSound(ctx)
+    } catch {
+      /* noop */
+    }
+  }, [])
+
+  // ── Keyboard ──
+  useEffect(() => {
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'ArrowRight') goNext()
+      else if (e.key === 'ArrowLeft') goPrev()
+      else if (e.key === 'Escape') onClose()
+    }
+    window.addEventListener('keydown', handler)
+    return () => window.removeEventListener('keydown', handler)
+  }, [goNext, goPrev, onClose])
+
+  // ── Lock body scroll while open ──
+  useEffect(() => {
+    const prev = document.body.style.overflow
+    document.body.style.overflow = 'hidden'
+    return () => {
+      document.body.style.overflow = prev
+    }
+  }, [])
+
+  // ── Fullscreen ──
+  const toggleFullscreen = useCallback(() => {
+    if (!document.fullscreenElement) containerRef.current?.requestFullscreen?.()
+    else document.exitFullscreen()
+  }, [])
+
+  useEffect(() => {
+    const handler = () => setIsFullscreen(!!document.fullscreenElement)
+    document.addEventListener('fullscreenchange', handler)
+    return () => document.removeEventListener('fullscreenchange', handler)
+  }, [])
+
+  // ── Stable page elements: never re-created while flipping ──
+  const pages = useMemo(
+    () =>
+      Array.from({ length: numPages }, (_, i) => (
+        <FlipPage key={i} pageNumber={i + 1} numPages={numPages} store={store} />
+      )),
+    [numPages, store]
+  )
+
+  const ready = !!doc && numPages > 0
+  const isMobile = layout?.isMobile ?? false
+
+  // normalise index to the left page of the spread (landscape)
+  const idx = !isMobile && currentIdx > 0 && currentIdx % 2 === 0 ? currentIdx - 1 : currentIdx
+  const p = idx + 1
+  const pageLabel =
+    isMobile || p === 1 || p + 1 > numPages ? `${p}` : `${p}–${p + 1}`
+  const canPrev = idx > 0
+  const canNext = isMobile ? idx + 1 < numPages : idx === 0 ? numPages > 1 : idx + 2 < numPages
+
   return (
     <>
-      {/* Backdrop */}
-      <div
-        onClick={onClose}
-        style={{
-          position: 'fixed',
-          inset: 0,
-          background: 'rgba(0,0,0,0.82)',
-          backdropFilter: 'blur(6px)',
-          zIndex: 1001,
-        }}
-      />
+      <style>{`
+        @keyframes catalogueFadeIn {
+          from { opacity: 0; transform: translate(-50%,-47%) scale(0.97); }
+          to   { opacity: 1; transform: translate(-50%,-50%) scale(1); }
+        }
+        .cat-backdrop {
+          position: fixed; inset: 0; z-index: 1001;
+          background: rgba(0,0,0,0.88);
+        }
+        .catalogue-modal {
+          position: fixed; top: 50%; left: 50%;
+          transform: translate(-50%,-50%);
+          width: 97%; max-width: 1100px;
+          height: 92vh; height: 92dvh;
+          background: #0D0D0D; border-radius: 22px; z-index: 1002;
+          overflow: hidden; display: flex; flex-direction: column;
+          border: 1px solid rgba(255,255,255,0.07);
+          box-shadow: 0 0 90px rgba(255,140,60,0.10), 0 24px 60px rgba(0,0,0,0.6);
+          animation: catalogueFadeIn 0.25s ease-out forwards;
+        }
+        .catalogue-modal:fullscreen { border-radius: 0; width: 100vw; max-width: none; height: 100vh; }
+        .catalogue-modal:-webkit-full-screen { border-radius: 0; }
+        .catalogue-ctrl-btn {
+          width: 32px; height: 32px; border-radius: 8px; border: none;
+          background: rgba(255,255,255,0.07); color: rgba(255,255,255,0.75);
+          cursor: pointer; display: flex; align-items: center; justify-content: center;
+          transition: background 0.15s, color 0.15s;
+        }
+        .catalogue-ctrl-btn:hover:not(:disabled) { background: rgba(255,255,255,0.14); color: #fff; }
+        .catalogue-ctrl-btn:active:not(:disabled) { transform: scale(0.93); }
+        .catalogue-ctrl-btn:disabled { opacity: 0.22; cursor: not-allowed; }
+        .catalogue-nav-btn {
+          position: absolute; top: 50%; margin-top: -22px;
+          width: 44px; height: 44px; border-radius: 50%;
+          border: 1px solid rgba(255,255,255,0.1);
+          background: rgba(20,20,20,0.9); color: rgba(255,255,255,0.8);
+          cursor: pointer; display: flex; align-items: center; justify-content: center;
+          transition: background 0.2s, border-color 0.2s; z-index: 10;
+        }
+        .catalogue-nav-btn:hover:not(:disabled) {
+          background: rgba(255,140,60,0.18); border-color: rgba(255,140,60,0.35); color: #FFB07A;
+        }
+        .catalogue-nav-btn:disabled { opacity: 0.18; cursor: not-allowed; }
+        .cat-stage {
+          flex: 1; min-height: 0; position: relative; overflow: hidden;
+          display: flex; align-items: center; justify-content: center;
+          background: radial-gradient(ellipse 70% 70% at 50% 55%, #1A1008 0%, #0A0A0A 100%);
+        }
+        .cat-book { box-shadow: 0 20px 50px rgba(0,0,0,0.7); transition: transform 0.2s ease; will-change: transform; }
+        .cat-page { width: 100%; height: 100%; background: #fff; position: relative; overflow: hidden; }
+        .cat-page img { width: 100%; height: 100%; object-fit: contain; display: block; user-select: none; -webkit-user-drag: none; pointer-events: none; }
+        .cat-skeleton { width: 100%; height: 100%; background: #181818; color: rgba(255,255,255,0.15); display: flex; align-items: center; justify-content: center; font-size: 28px; }
+        .cat-spine { position: absolute; top: 0; width: 18px; height: 100%; pointer-events: none; z-index: 3; }
+        .cat-spine-r { right: 0; background: linear-gradient(to left, rgba(0,0,0,0.28), transparent); }
+        .cat-spine-l { left: 0; background: linear-gradient(to right, rgba(0,0,0,0.28), transparent); }
+        .cat-pnum { position: absolute; bottom: 8px; font-size: 10px; letter-spacing: 0.1em; color: rgba(0,0,0,0.35); z-index: 4; pointer-events: none; }
+        .cat-pnum-l { left: 14px; }
+        .cat-pnum-r { right: 14px; }
+        .stf__parent { background: transparent !important; }
+      `}</style>
 
-      {/* Modal */}
+      <div className="cat-backdrop" onClick={onClose} />
+
       <div
-        onClick={(e) => e.stopPropagation()}
-        style={{
-          position: 'fixed',
-          top: '50%',
-          left: '50%',
-          transform: 'translate(-50%, -50%)',
-          width: '90%',
-          maxWidth: '500px',
-          background: '#0D0D0D',
-          borderRadius: '22px',
-          zIndex: 1002,
-          border: '1px solid rgba(255,255,255,0.07)',
-          display: 'flex',
-          flexDirection: 'column',
-          alignItems: 'center',
-          justifyContent: 'center',
-          padding: '48px 32px',
-          gap: '16px',
-          textAlign: 'center',
-        }}
+        ref={containerRef}
+        className="catalogue-modal"
+        role="dialog"
+        aria-modal="true"
+        aria-label={name}
       >
-        {/* Icon */}
-        <div style={{
-          width: '64px', height: '64px',
-          borderRadius: '16px',
-          background: 'linear-gradient(135deg,#FF8C3A,#C0440A)',
-          display: 'flex', alignItems: 'center', justifyContent: 'center',
-          fontSize: '28px',
-        }}>
-          🚧
-        </div>
-
-        <div style={{ color: '#fff', fontSize: '18px', fontWeight: 700 }}>
-          Currently Under Development
-        </div>
-
-        <div style={{ color: 'rgba(255,255,255,0.4)', fontSize: '13px', lineHeight: 1.6 }}>
-          The catalogue viewer for <span style={{ color: 'rgba(255,160,80,0.8)' }}>{name}</span> is coming soon.
-        </div>
-
-        <button
-          onClick={onClose}
+        {/* ── Header ── */}
+        <div
           style={{
-            marginTop: '8px',
-            padding: '10px 28px',
-            borderRadius: '10px',
-            border: 'none',
-            background: 'linear-gradient(135deg,#FF8C3A,#C0440A)',
-            color: '#fff',
-            fontSize: '13px',
-            fontWeight: 600,
-            cursor: 'pointer',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            padding: '11px 16px',
+            background: 'linear-gradient(135deg, #181818 0%, #2A1508 60%, #3D1F08 100%)',
+            borderBottom: '1px solid rgba(255,160,80,0.1)',
+            flexShrink: 0,
+            gap: '12px',
           }}
         >
-          Close
-        </button>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0 }}>
+            <div
+              style={{
+                width: 28,
+                height: 28,
+                borderRadius: 7,
+                background: 'linear-gradient(135deg,#FF8C3A,#C0440A)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                flexShrink: 0,
+              }}
+            >
+              <BookOpen size={14} color="#fff" />
+            </div>
+            <div style={{ minWidth: 0 }}>
+              <div
+                style={{
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: '#fff',
+                  overflow: 'hidden',
+                  textOverflow: 'ellipsis',
+                  whiteSpace: 'nowrap',
+                  maxWidth: 220,
+                }}
+              >
+                {name}
+              </div>
+              {ready && (
+                <div style={{ fontSize: 10, color: 'rgba(255,255,255,0.3)', marginTop: 1 }}>
+                  {numPages} pages · PDF
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: 5, flexShrink: 0 }}>
+            {ready && (
+              <div
+                style={{
+                  padding: '4px 10px',
+                  borderRadius: 6,
+                  background: 'rgba(255,255,255,0.05)',
+                  border: '1px solid rgba(255,255,255,0.08)',
+                  color: 'rgba(255,255,255,0.5)',
+                  fontSize: 11,
+                  marginRight: 4,
+                  whiteSpace: 'nowrap',
+                }}
+              >
+                {pageLabel} / {numPages}
+              </div>
+            )}
+
+            <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)' }} />
+
+            <button
+              className="catalogue-ctrl-btn"
+              onClick={() => setZoom((z) => Math.max(ZOOM_MIN, +(z - 0.1).toFixed(1)))}
+              disabled={zoom <= ZOOM_MIN}
+              title="Zoom out"
+            >
+              <ZoomOut size={14} />
+            </button>
+            <span
+              style={{
+                fontSize: 10,
+                color: 'rgba(255,255,255,0.3)',
+                minWidth: 30,
+                textAlign: 'center',
+              }}
+            >
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              className="catalogue-ctrl-btn"
+              onClick={() => setZoom((z) => Math.min(ZOOM_MAX, +(z + 0.1).toFixed(1)))}
+              disabled={zoom >= ZOOM_MAX}
+              title="Zoom in"
+            >
+              <ZoomIn size={14} />
+            </button>
+
+            <div style={{ width: 1, height: 20, background: 'rgba(255,255,255,0.08)' }} />
+
+            <button
+              className="catalogue-ctrl-btn"
+              onClick={() => setSoundOn((v) => !v)}
+              title={soundOn ? 'Mute sound' : 'Enable sound'}
+            >
+              {soundOn ? <Volume2 size={14} /> : <VolumeX size={14} />}
+            </button>
+
+            <button className="catalogue-ctrl-btn" onClick={toggleFullscreen} title="Fullscreen">
+              {isFullscreen ? <Minimize2 size={14} /> : <Maximize2 size={14} />}
+            </button>
+
+            <a
+              href={fileUrl}
+              download
+              className="catalogue-ctrl-btn"
+              title="Download PDF"
+              style={{ textDecoration: 'none' }}
+            >
+              <Download size={14} />
+            </a>
+
+            <button className="catalogue-ctrl-btn" onClick={onClose} title="Close">
+              <X size={14} />
+            </button>
+          </div>
+        </div>
+
+        {/* ── Book stage ── */}
+        <div ref={stageRef} className="cat-stage">
+          {error && (
+            <div style={{ color: 'rgba(255,255,255,0.55)', fontSize: 14, textAlign: 'center' }}>
+              Could not load the catalogue.{' '}
+              <a href={fileUrl} download style={{ color: '#FF9A50' }}>
+                Download the PDF instead
+              </a>
+            </div>
+          )}
+
+          {!error && !ready && (
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: 14,
+                color: 'rgba(255,255,255,0.3)',
+              }}
+            >
+              <BookOpen size={32} strokeWidth={1} />
+              <span style={{ fontSize: 13, letterSpacing: '0.06em' }}>Opening catalogue…</span>
+            </div>
+          )}
+
+          {ready && layout && (
+            <>
+              {!layout.isMobile && (
+                <button
+                  className="catalogue-nav-btn"
+                  style={{ left: 14 }}
+                  onClick={goPrev}
+                  disabled={!canPrev}
+                  title="Previous page"
+                >
+                  <ChevronLeft size={20} />
+                </button>
+              )}
+
+              <div
+                className="cat-book"
+                style={{
+                  width: layout.bookW,
+                  height: layout.pageH,
+                  transform: `scale(${zoom})`,
+                }}
+              >
+                <HTMLFlipBook
+                  key={`${layout.pageW}x${layout.pageH}-${layout.isMobile}`}
+                  ref={bookRef}
+                  width={layout.pageW}
+                  height={layout.pageH}
+                  size="fixed"
+                  minWidth={layout.pageW}
+                  maxWidth={layout.pageW}
+                  minHeight={layout.pageH}
+                  maxHeight={layout.pageH}
+                  startPage={idxRef.current}
+                  showCover
+                  drawShadow
+                  maxShadowOpacity={0.35}
+                  flippingTime={550}
+                  usePortrait
+                  startZIndex={0}
+                  autoSize={false}
+                  mobileScrollSupport={false}
+                  clickEventForward={false}
+                  useMouseEvents
+                  swipeDistance={30}
+                  showPageCorners={false}
+                  disableFlipByClick={false}
+                  className=""
+                  style={{}}
+                  onFlip={handleFlip}
+                  onChangeState={handleState}
+                >
+                  {pages}
+                </HTMLFlipBook>
+              </div>
+
+              {!layout.isMobile && (
+                <button
+                  className="catalogue-nav-btn"
+                  style={{ right: 14 }}
+                  onClick={goNext}
+                  disabled={!canNext}
+                  title="Next page"
+                >
+                  <ChevronRight size={20} />
+                </button>
+              )}
+            </>
+          )}
+        </div>
+
+        {/* ── Mobile footer controls ── */}
+        {ready && isMobile && (
+          <div
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              gap: 18,
+              padding: '10px 0',
+              background: '#0D0D0D',
+              borderTop: '1px solid rgba(255,255,255,0.06)',
+              flexShrink: 0,
+            }}
+          >
+            <button className="catalogue-ctrl-btn" onClick={goPrev} disabled={!canPrev}>
+              <ChevronLeft size={16} />
+            </button>
+            <span style={{ color: 'rgba(255,255,255,0.5)', fontSize: 12 }}>
+              {pageLabel} / {numPages}
+            </span>
+            <button className="catalogue-ctrl-btn" onClick={goNext} disabled={!canNext}>
+              <ChevronRight size={16} />
+            </button>
+          </div>
+        )}
       </div>
     </>
   )
