@@ -1,10 +1,15 @@
 import { Metadata } from 'next'
+import { OG_IMAGES } from '@/lib/seo'
 import CertificatesSection from '@/components/certificates/CertificatesSection'
+import { getCertificates } from '@/lib/data'
+
+export const revalidate = 300
 
 export const metadata: Metadata = {
-  title: 'Certificates | Aachari International Exim',
+  title: 'APEDA & FSSAI Certified Exporter',
   description: 'APEDA, FSSAI, ISO certified India based export company.',
   openGraph: {
+    images: OG_IMAGES,
     title: 'Certificates | Aachari International Exim',
     description: 'APEDA, FSSAI, ISO certified India based export company.',
     url: 'https://aachariexim.com/certificates',
@@ -14,10 +19,11 @@ export const metadata: Metadata = {
   }
 }
 
-export default function CertificatesPage() {
+export default async function CertificatesPage() {
+  const certificates = await getCertificates()
   return (
     <div style={{  }}>
-      <CertificatesSection mode="full" />
+      <CertificatesSection mode="full" initialCertificates={certificates as any} />
     </div>
   )
 }

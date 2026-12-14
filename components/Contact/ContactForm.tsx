@@ -408,7 +408,7 @@ export default function ContactForm() {
 
   // Fetch products for dropdown
   useEffect(() => {
-    fetch("/api/products")
+    fetch("/api/products?fields=min")
       .then((r) => r.json())
       .then((data) => {
         if (data.success) setProducts(data.data);

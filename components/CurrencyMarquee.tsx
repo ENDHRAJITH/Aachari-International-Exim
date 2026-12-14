@@ -29,7 +29,7 @@ export default function CurrencyMarquee() {
   useEffect(() => {
     const fetchRates = async () => {
       try {
-        const res = await fetch("https://open.er-api.com/v6/latest/USD");
+        const res = await fetch("/api/rates");
         const data = await res.json();
 
         if (!data || !data.rates) throw new Error("Invalid format");

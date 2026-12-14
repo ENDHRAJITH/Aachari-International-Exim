@@ -18,18 +18,21 @@ interface Certificate {
 
 interface Props {
   mode?: 'home' | 'full'
+  initialCertificates?: Certificate[]
 }
 
-export default function CertificatesSection({ mode = 'full' }: Props) {
-  const [certificates, setCertificates] = useState<Certificate[]>([])
-  const [loading, setLoading] = useState(true)
+export default function CertificatesSection({ mode = 'full', initialCertificates = [] }: Props) {
+  const [certificates, setCertificates] = useState<Certificate[]>(initialCertificates)
+  const [loading, setLoading] = useState(initialCertificates.length === 0)
   const [selected, setSelected] = useState<Certificate | null>(null)
 
   useEffect(() => {
+    if (initialCertificates.length > 0) return
     fetch('/api/certificates')
       .then(r => r.json())
       .then(data => { if (data.success) setCertificates(data.data) })
       .finally(() => setLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const openModal = (cert: Certificate) => {

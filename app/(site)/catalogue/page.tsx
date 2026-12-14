@@ -1,10 +1,14 @@
 import { Metadata } from 'next';
-import { supabase } from '@/lib/supabase';
+import { OG_IMAGES } from '@/lib/seo'
+import { getCatalogueData } from '@/lib/data';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
+import { cldResize } from '@/lib/cloudinaryUrl';
+import ViewCatalogueButton from '@/components/catalogue/ViewCatalogueButton';
+
 
 export const metadata: Metadata = {
-  title: 'Export Product Catalogue | Aachari International Exim',
+  title: 'Export Product Catalogue (PDF)',
   description: 'Explore our comprehensive digital product catalogue featuring export-quality Moringa powder, rice, onions, textiles, and agricultural goods from India.',
   keywords: [
     'export product catalogue',
@@ -17,6 +21,7 @@ export const metadata: Metadata = {
     canonical: 'https://aachariexim.com/catalogue'
   },
   openGraph: {
+    images: OG_IMAGES,
     title: 'Export Product Catalogue | Aachari International Exim',
     description: 'Explore our digital product catalogue featuring export-quality agricultural goods and rice from India.',
     url: 'https://aachariexim.com/catalogue',
@@ -49,37 +54,25 @@ export default async function CataloguePage({
 }) {
   const { category } = await searchParams;
 
-  const { data: categories } = await supabase
-    .from('categories')
-    .select('id, name, slug')
-    .eq('is_active', true)
-    .order('sort_order');
-
-  let query = supabase
-    .from('products')
-    .select(`
-      id, name, hsn_code, category_id,
-      product_images ( image_url, is_primary )
-    `)
-    .eq('is_active', true)
-    .order('sort_order');
-
-  if (category) {
-    const activeCategory = categories?.find((c: Category) => c.slug === category);
-    if (activeCategory) query = query.eq('category_id', activeCategory.id);
-  }
-
-  const { data, error } = await query;
-  if (error) console.error('Failed to fetch products:', error);
+  const { categories, products: allProducts } = (await getCatalogueData()) as {
+    categories: Category[];
+    products: RawProduct[];
+  };
+  const activeCategory = category ? categories.find((c) => c.slug === category) : undefined;
+  const data = activeCategory
+    ? allProducts.filter((p) => p.category_id === activeCategory.id)
+    : allProducts;
 
   const products = ((data as RawProduct[]) ?? []).map((p) => ({
     id: p.id,
     name: p.name,
     hsn_code: p.hsn_code,
-    imageUrl:
+    imageUrl: cldResize(
       p.product_images.find((img) => img.is_primary)?.image_url ??
-      p.product_images[0]?.image_url ??
-      '',
+        p.product_images[0]?.image_url ??
+        '',
+      480
+    ),
   }));
 
   return (
@@ -106,13 +99,14 @@ export default async function CataloguePage({
             </h1>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3 flex-wrap">
             <div
               className="text-[10px] hidden sm:block"
               style={{ color: '#8A7B55', fontFamily: 'var(--font-plex-mono)' }}
             >
               {products.length} items listed
             </div>
+            <ViewCatalogueButton />
             <a
               href="/catalogue.pdf"
               download="Aachari_Export_Product_Catalogue.pdf"

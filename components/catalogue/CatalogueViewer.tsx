@@ -10,7 +10,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import HTMLFlipBook from 'react-pageflip'
-import { pdfjs } from 'react-pdf'
+import type { pdfjs as PdfjsNS } from 'react-pdf'
 import {
   X,
   ChevronLeft,
@@ -25,7 +25,18 @@ import {
   Minimize2,
 } from 'lucide-react'
 
-pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+// pdf.js (+ its 1 MB worker) is only loaded as a fallback when there are no
+// pre-rendered page images for a PDF (see scripts/optimize_catalogue.py).
+let pdfjsPromise: Promise<typeof PdfjsNS> | null = null
+function getPdfjs() {
+  if (!pdfjsPromise) {
+    pdfjsPromise = import('react-pdf').then((m) => {
+      m.pdfjs.GlobalWorkerOptions.workerSrc = '/pdf.worker.min.mjs'
+      return m.pdfjs
+    })
+  }
+  return pdfjsPromise
+}
 
 // ─── Types ───────────────────────────────────────────────────────────────────
 
@@ -35,7 +46,7 @@ interface CatalogueViewerProps {
   onClose: () => void
 }
 
-type PDFDoc = Awaited<ReturnType<typeof pdfjs.getDocument>['promise']>
+type PDFDoc = Awaited<ReturnType<typeof PdfjsNS.getDocument>['promise']>
 
 // ─── Module-level caches (survive close / re-open → instant 2nd open) ────────
 
@@ -44,7 +55,10 @@ const docCache = new Map<string, Promise<PDFDoc>>()
 function loadDoc(url: string): Promise<PDFDoc> {
   let p = docCache.get(url)
   if (!p) {
-    p = pdfjs.getDocument({ url }).promise
+    // Range requests + linearised PDF → page 1 renders before the whole file arrives
+    p = getPdfjs().then(
+      (pdfjs) => pdfjs.getDocument({ url, disableAutoFetch: true, rangeChunkSize: 65536 }).promise
+    )
     p.catch(() => docCache.delete(url))
     docCache.set(url, p)
   }
@@ -137,13 +151,81 @@ async function ensurePage(doc: PDFDoc, n: number, store: PageStore, targetW: num
   }
 }
 
+// ─── Page source: pre-rendered images (fast) or pdf.js (fallback) ───────────
+
+interface PagesManifest {
+  pages: number
+  ratio: number
+  sizes: Record<string, number>
+  pattern: string
+  version?: number
+}
+
+type Source =
+  | { kind: 'images'; numPages: number; ratio: number; manifest: PagesManifest }
+  | { kind: 'pdf'; numPages: number; ratio: number; doc: PDFDoc }
+
+const sourceCache = new Map<string, Promise<Source>>()
+
+function manifestUrlFor(fileUrl: string): string | null {
+  return fileUrl === '/catalogue.pdf' ? '/catalogue/pages/manifest.json' : null
+}
+
+function loadSource(fileUrl: string): Promise<Source> {
+  let p = sourceCache.get(fileUrl)
+  if (!p) {
+    p = (async (): Promise<Source> => {
+      const mUrl = manifestUrlFor(fileUrl)
+      if (mUrl) {
+        try {
+          const r = await fetch(mUrl)
+          if (r.ok) {
+            const m = (await r.json()) as PagesManifest
+            if (m.pages > 0 && m.pattern) return { kind: 'images', numPages: m.pages, ratio: m.ratio || 0.707, manifest: m }
+          }
+        } catch {
+          /* fall back to pdf.js */
+        }
+      }
+      const doc = await loadDoc(fileUrl)
+      const vp = (await doc.getPage(1)).getViewport({ scale: 1 })
+      return { kind: 'pdf', numPages: doc.numPages, ratio: vp.width / vp.height, doc }
+    })()
+    p.catch(() => sourceCache.delete(fileUrl))
+    sourceCache.set(fileUrl, p)
+  }
+  return p
+}
+
+function pageImageUrl(m: PagesManifest, n: number, targetW: number) {
+  const entries = Object.entries(m.sizes).sort((a, b) => a[1] - b[1])
+  const size = (entries.find(([, w]) => w >= targetW * 0.9) ?? entries[entries.length - 1])[0]
+  const url = m.pattern.replace('{n}', String(n).padStart(3, '0')).replace('{size}', size)
+  return m.version ? `${url}?v=${m.version}` : url
+}
+
+async function ensureSourcePage(src: Source, n: number, store: PageStore, targetW: number) {
+  if (src.kind === 'pdf') return ensurePage(src.doc, n, store, targetW)
+  if (store.has(n) || store.pending.has(n) || n < 1 || n > src.numPages) return
+  store.pending.add(n)
+  try {
+    const url = pageImageUrl(src.manifest, n, targetW)
+    const img = new Image()
+    img.src = url
+    await img.decode().catch(() => {})
+    store.set(n, url)
+  } finally {
+    store.pending.delete(n)
+  }
+}
+
 /** Call this from the page (idle / hover) so the viewer opens instantly. */
 export async function preloadCatalogue(fileUrl: string) {
   try {
-    const doc = await loadDoc(fileUrl)
+    const src = await loadSource(fileUrl)
     const store = getStore(fileUrl)
     const w = targetWidth()
-    for (const n of [1, 2, 3]) await ensurePage(doc, n, store, w)
+    for (const n of [1, 2, 3]) await ensureSourcePage(src, n, store, w)
   } catch {
     /* noop */
   }
@@ -228,7 +310,7 @@ const ZOOM_MAX = 1.4
 export default function CatalogueViewer({ fileUrl, name, onClose }: CatalogueViewerProps) {
   const store = useMemo(() => getStore(fileUrl), [fileUrl])
 
-  const [doc, setDoc] = useState<PDFDoc | null>(null)
+  const [doc, setDoc] = useState<Source | null>(null)
   const [numPages, setNumPages] = useState(0)
   const [ratio, setRatio] = useState(0.707) // width / height of page 1
   const [error, setError] = useState(false)
@@ -251,12 +333,10 @@ export default function CatalogueViewer({ fileUrl, name, onClose }: CatalogueVie
   // ── Load PDF once (shared module cache) ──
   useEffect(() => {
     let alive = true
-    loadDoc(fileUrl)
-      .then(async (d) => {
-        const p1 = await d.getPage(1)
-        const vp = p1.getViewport({ scale: 1 })
+    loadSource(fileUrl)
+      .then((d) => {
         if (!alive) return
-        setRatio(vp.width / vp.height)
+        setRatio(d.ratio)
         setNumPages(d.numPages)
         setDoc(d)
       })
@@ -283,7 +363,7 @@ export default function CatalogueViewer({ fileUrl, name, onClose }: CatalogueVie
       for (const n of wanted) {
         if (renderToken.current !== token) return
         if (store.has(n)) continue
-        await ensurePage(doc, n, store, w)
+        await ensureSourcePage(doc, n, store, w)
         // let the browser breathe (keeps flip animation smooth)
         await new Promise((r) => setTimeout(r, 16))
       }

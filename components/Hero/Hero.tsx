@@ -11,25 +11,30 @@ interface Stat {
 }
 
 const videos = [
-  "https://res.cloudinary.com/ddwphfegj/video/upload/q_auto/v1783272941/15068368_1920_1080_25fps_eylns2.mp4",
-  "https://res.cloudinary.com/ddwphfegj/video/upload/q_auto/v1783275293/Video_Project_2_q01tiz.mp4",
-  "https://res.cloudinary.com/ddwphfegj/video/upload/q_auto/v1783274727/Video_Project_pp6nda.mp4",
+  "https://res.cloudinary.com/ddwphfegj/video/upload/q_auto,vc_auto,w_1280/v1783272941/15068368_1920_1080_25fps_eylns2.mp4",
+  "https://res.cloudinary.com/ddwphfegj/video/upload/q_auto,vc_auto,w_1280/v1783275293/Video_Project_2_q01tiz.mp4",
+  "https://res.cloudinary.com/ddwphfegj/video/upload/q_auto,vc_auto,w_1280/v1783274727/Video_Project_pp6nda.mp4",
 ]
 
-export default function Hero() {
+// First frame of each video as a lightweight poster (shows instantly, before the MP4 streams in)
+const posterFor = (url: string) =>
+  url.replace("/video/upload/q_auto,vc_auto,w_1280/", "/video/upload/so_0,w_1280,q_auto,f_auto/").replace(/\.mp4$/, ".jpg")
+
+export default function Hero({ initialStats = [] }: { initialStats?: Stat[] }) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [fading, setFading] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [stats, setStats] = useState<Stat[]>([]);
+  const [stats, setStats] = useState<Stat[]>(initialStats);
 
   useEffect(() => {
+    if (initialStats.length > 0) return
     fetch("/api/stats")
       .then((r) => r.json())
       .then((data) => {
         if (data.success) setStats(data.data);
       })
       .catch(() => {});
-  }, []);
+  }, [initialStats.length]);
 
   useEffect(() => {
     const video = videoRef.current
@@ -65,6 +70,7 @@ export default function Hero() {
           muted
           playsInline
           preload="auto"
+          poster={posterFor(videos[currentIndex])}
           style={{
             width: "100%",
             height: "100%",
