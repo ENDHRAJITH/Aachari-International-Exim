@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { supabase } from '@/lib/supabase'
-import { isUuid } from '@/lib/upload'
+
+const isSafeId = (v: string) => /^[A-Za-z0-9_-]{1,64}$/.test(v)
 
 // /catalogue/[id] shows the same product as /products/[slug]. Point search
 // engines at the product page as the canonical URL so the two don't compete
@@ -11,7 +12,7 @@ export async function generateMetadata({
   params: Promise<{ id: string }>
 }): Promise<Metadata> {
   const { id } = await params
-  if (!isUuid(id)) return { title: 'Product', robots: { index: false, follow: true } }
+  if (!isSafeId(id)) return { title: 'Product', robots: { index: false, follow: true } }
 
   const { data } = await supabase
     .from('products')
