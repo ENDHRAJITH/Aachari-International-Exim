@@ -1,5 +1,9 @@
-const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-export const isUuid = (v: unknown): v is string => typeof v === 'string' && UUID_RE.test(v)
+// Row ids are used in Cloudinary folder paths, so only allow safe characters.
+// (Accepts UUIDs and numeric/slug-style ids — no "/", "..", spaces, etc.)
+const SAFE_ID_RE = /^[A-Za-z0-9_-]{1,64}$/
+export const isSafeId = (v: unknown): v is string => typeof v === 'string' && SAFE_ID_RE.test(v)
+/** @deprecated name kept for existing imports — checks for a safe id, not strictly a UUID */
+export const isUuid = isSafeId
 
 export type UploadKind = 'image' | 'pdf'
 

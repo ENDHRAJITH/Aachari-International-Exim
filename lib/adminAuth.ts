@@ -19,8 +19,13 @@ function adminEmails(): string[] {
 export function isAdminUser(user: User | null | undefined): boolean {
   if (!user) return false
   if (user.app_metadata?.role === 'admin') return true
+  const allowed = adminEmails()
+  if (allowed.length === 0) {
+    console.error('[admin] ADMIN_EMAILS is not set — nobody can log in to the admin panel. Set it in the hosting env vars.')
+    return false
+  }
   const email = user.email?.toLowerCase()
-  return !!email && adminEmails().includes(email)
+  return !!email && allowed.includes(email)
 }
 
 export function authClient() {

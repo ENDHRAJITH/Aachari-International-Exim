@@ -10,7 +10,7 @@ const optionalText = (max: number) =>
   z.string().trim().max(max).nullish().transform((v) => (v ? v : null))
 
 const EnquirySchema = z.object({
-  product_id: z.union([z.string().uuid(), z.literal('')]).nullish().transform((v) => v || null),
+  product_id: z.union([z.string().regex(/^[A-Za-z0-9_-]{1,64}$/), z.literal('')]).nullish().transform((v) => v || null),
   name: z.string().trim().min(1, 'Name is required').max(100),
   email: z.string().trim().email('Invalid email address').max(200),
   phone: optionalText(40),
