@@ -1,8 +1,10 @@
 import { jsonLdString } from '@/lib/jsonLd'
 import { Metadata } from 'next'
 import { supabase } from '@/lib/supabase'
+import { cache } from 'react'
 
-async function getProduct(rawSlug: string) {
+// cache(): generateMetadata and the layout share one DB query per request
+const getProduct = cache(async function getProduct(rawSlug: string) {
   try {
     if (!rawSlug) return null
     const slug = decodeURIComponent(rawSlug).trim()
@@ -27,7 +29,7 @@ async function getProduct(rawSlug: string) {
   } catch {
     return null
   }
-}
+})
 
 export async function generateMetadata({
   params
@@ -39,16 +41,18 @@ export async function generateMetadata({
   const product = await getProduct(rawSlug)
 
   if (!product) {
-    return { title: 'Product Not Found | Aachari International Exim' }
+    return { title: 'Product Not Found', robots: { index: false, follow: true } }
   }
 
-  const title = `${product.name} Export${product.hsn_code ? ' (HSN ' + product.hsn_code + ')' : ''} | Aachari International Exim`
+  // Root layout's title.template appends " | Aachari International Exim" to `pageTitle`.
+  const pageTitle = `${product.name} Export${product.hsn_code ? ' (HSN ' + product.hsn_code + ')' : ''}`
+  const title = `${pageTitle} | Aachari International Exim`
   const description = product.short_description || product.description || `${product.name} exported from India by Aachari International Exim. Premium quality, APEDA & FSSAI certified B2B export.`
-  const primaryImage = product.images?.find((img: any) => img.is_primary)?.image_url || product.images?.[0]?.image_url || 'https://aachariexim.com/og-image.jpg'
+  const primaryImage = product.images?.find((img: any) => img.is_primary)?.image_url || product.images?.[0]?.image_url || 'https://aachariexim.com/opengraph-image'
   const canonicalUrl = `https://aachariexim.com/products/${product.slug}`
 
   return {
-    title,
+    title: pageTitle,
     description,
     keywords: [
       `${product.name} export`,
@@ -123,7 +127,7 @@ export default async function ProductLayout({
     '@context': 'https://schema.org',
     '@type': 'Product',
     name: product.name,
-    image: images.length > 0 ? images : ['https://aachariexim.com/og-image.jpg'],
+    image: images.length > 0 ? images : ['https://aachariexim.com/opengraph-image'],
     description: product.short_description || product.description || `${product.name} exported from India by Aachari International Exim.`,
     sku: product.hsn_code ? `HSN-${product.hsn_code}` : product.slug,
     mpn: product.hsn_code || product.slug,

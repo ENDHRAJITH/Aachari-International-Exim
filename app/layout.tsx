@@ -39,7 +39,6 @@ export const metadata: Metadata = {
     description: 'Premium quality Agro Organic products, Textiles, Rice, and Handicrafts exported from India.',
     url: 'https://aachariexim.com',
     siteName: 'Aachari International Exim',
-    images: [{ url: '/og-image.jpg', width: 1200, height: 630 }],
     type: 'website',
     locale: 'en_US'
   },
@@ -47,7 +46,6 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Aachari International Exim | Agro Organic | Textile | Rice | Handicrafts',
     description: 'Premium quality Agro Organic products, Textiles, Rice, and Handicrafts exported from India.',
-    images: ['/og-image.jpg'],
   },
   robots: {
     index: true,
@@ -74,7 +72,7 @@ const jsonLdOrganization = {
   alternateName: 'Aachari Exim',
   url: 'https://aachariexim.com',
   logo: 'https://aachariexim.com/logo.png',
-  image: 'https://aachariexim.com/og-image.jpg',
+  image: 'https://aachariexim.com/opengraph-image',
   description: 'Leading B2B exporter of premium Agro Organic products, Textiles, Rice, Handicrafts, and agricultural products worldwide.',
   address: {
     '@type': 'PostalAddress',
@@ -89,7 +87,9 @@ const jsonLdOrganization = {
     availableLanguage: ['English', 'Tamil']
   },
   sameAs: [
-    'https://aachariexim.com'
+    'https://www.linkedin.com/company/aachari-exim/',
+    'https://www.instagram.com/aachari_exim',
+    'https://www.facebook.com/share/18uVs8XNP6/'
   ]
 }
 
@@ -129,11 +129,6 @@ const jsonLdWebSite = {
         knowsAbout: ['Frontend Development', 'Responsive Web Design']
       }
     ]
-  },
-  potentialAction: {
-    '@type': 'SearchAction',
-    target: 'https://aachariexim.com/products?search={search_term_string}',
-    'query-input': 'required name=search_term_string'
   }
 }
 

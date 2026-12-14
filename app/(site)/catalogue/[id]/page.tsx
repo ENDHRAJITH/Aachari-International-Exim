@@ -156,7 +156,7 @@ export default function ProductDetail({ params }: { params: Promise<{ id: string
                   border: activeImage === img.image_url ? '2px solid #B5502F' : '1px solid #C7BB98',
                 }}
               >
-                <img src={img.image_url} alt="" className="w-full h-full object-cover" />
+                <img src={img.image_url} alt={`${product.name} photo`} className="w-full h-full object-cover" />
               </button>
             ))}
           </div>

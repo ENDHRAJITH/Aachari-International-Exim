@@ -4,6 +4,17 @@ import ProductDetailClient from './ProductDetailClient'
 
 export const revalidate = 60
 
+// Pre-render every active product at build time (fast first load, fully
+// crawlable HTML). New products still work on demand and are cached after.
+export async function generateStaticParams() {
+  try {
+    const { data } = await supabase.from('products').select('slug').eq('is_active', true)
+    return (data ?? []).filter((p) => p.slug).map((p) => ({ slug: p.slug as string }))
+  } catch {
+    return []
+  }
+}
+
 export default async function ProductDetailPage({
   params
 }: {

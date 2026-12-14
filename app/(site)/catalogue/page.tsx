@@ -1,4 +1,5 @@
 import { Metadata } from 'next';
+import { OG_IMAGES } from '@/lib/seo'
 import { getCatalogueData } from '@/lib/data';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
@@ -7,7 +8,7 @@ import ViewCatalogueButton from '@/components/catalogue/ViewCatalogueButton';
 
 
 export const metadata: Metadata = {
-  title: 'Export Product Catalogue | Aachari International Exim',
+  title: 'Export Product Catalogue (PDF)',
   description: 'Explore our comprehensive digital product catalogue featuring export-quality Moringa powder, rice, onions, textiles, and agricultural goods from India.',
   keywords: [
     'export product catalogue',
@@ -20,6 +21,7 @@ export const metadata: Metadata = {
     canonical: 'https://aachariexim.com/catalogue'
   },
   openGraph: {
+    images: OG_IMAGES,
     title: 'Export Product Catalogue | Aachari International Exim',
     description: 'Explore our digital product catalogue featuring export-quality agricultural goods and rice from India.',
     url: 'https://aachariexim.com/catalogue',
