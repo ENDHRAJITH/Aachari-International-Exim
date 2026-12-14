@@ -1,6 +1,9 @@
+import { jsonLdString } from '@/lib/jsonLd'
 import { Metadata } from 'next'
 import FAQ from '@/components/FAQ/FAQ'
-import { supabase } from '@/lib/supabase'
+import { getFaqs } from '@/lib/data'
+
+export const revalidate = 300
 
 export const metadata: Metadata = {
   title: 'Frequently Asked Questions (FAQ) | Aachari International Exim',
@@ -24,27 +27,13 @@ export const metadata: Metadata = {
   }
 }
 
-async function getFaqs() {
-  try {
-    const { data } = await supabase
-      .from('faqs')
-      .select('question, answer')
-      .eq('is_active', true)
-      .order('sort_order', { ascending: true })
-
-    return data || []
-  } catch {
-    return []
-  }
-}
-
 export default async function FAQPage() {
   const faqs = await getFaqs()
 
   const jsonLdFaq = {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
-    mainEntity: faqs.map((f: any) => ({
+    mainEntity: (faqs as any[]).map((f: any) => ({
       '@type': 'Question',
       name: f.question,
       acceptedAnswer: {
@@ -59,11 +48,11 @@ export default async function FAQPage() {
       {faqs.length > 0 && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdFaq) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLdFaq) }}
         />
       )}
       <div>
-        <FAQ />
+        <FAQ initialFaqs={faqs as any} />
       </div>
     </>
   )

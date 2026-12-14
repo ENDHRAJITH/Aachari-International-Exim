@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import cloudinary from '@/lib/cloudinary'
 import { NextRequest, NextResponse } from 'next/server'
+import { isUuid, readUpload } from '@/lib/upload'
 
 export async function POST(
   request: NextRequest,
@@ -8,26 +9,17 @@ export async function POST(
 ) {
   try {
     const { id } = await params
+    if (!isUuid(id)) {
+      return NextResponse.json({ success: false, error: 'Invalid id' }, { status: 400 })
+    }
     const formData = await request.formData()
-    const file = formData.get('file') as File
-    const type = formData.get('type') as string
-
-    if (!file) {
-      return NextResponse.json(
-        { success: false, error: 'No file provided' },
-        { status: 400 }
-      )
+    const upload = await readUpload(formData.get('file'), ['image', 'pdf'], 10 * 1024 * 1024)
+    if (!upload.ok) {
+      return NextResponse.json({ success: false, error: upload.error }, { status: 400 })
     }
-
-    if (file.size > 10 * 1024 * 1024) {
-      return NextResponse.json(
-        { success: false, error: 'File size must be under 10MB' },
-        { status: 400 }
-      )
-    }
-
-    const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
+    // Trust the file's real content, not the client-sent "type" field.
+    const type = upload.kind
+    const buffer = upload.buffer
 
     const uploadResult = await new Promise<any>((resolve, reject) => {
       cloudinary.uploader.upload_stream(
@@ -68,9 +60,9 @@ export async function POST(
     })
 
   } catch (error: unknown) {
-    const message = error instanceof Error ? error.message : 'Unknown error'
+    console.error('certificate upload error:', error)
     return NextResponse.json(
-      { success: false, error: message },
+      { success: false, error: 'Upload failed' },
       { status: 500 }
     )
   }

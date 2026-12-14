@@ -1,0 +1,10 @@
+{
+  "pages": 12,
+  "ratio": 0.7071,
+  "sizes": {
+    "lg": 1100,
+    "sm": 700
+  },
+  "pattern": "/catalogue/pages/{n}-{size}.webp",
+  "version": 1797248142
+}

@@ -1,3 +1,4 @@
+import { jsonLdString } from '@/lib/jsonLd'
 import "./globals.css";
 import { fraunces, interTight } from "./fonts";
 import type { Metadata } from 'next'
@@ -146,11 +147,11 @@ export default function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdOrganization) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLdOrganization) }}
         />
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdWebSite) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLdWebSite) }}
         />
       </head>
       <body className={`${fraunces.className} ${interTight.variable}`}>

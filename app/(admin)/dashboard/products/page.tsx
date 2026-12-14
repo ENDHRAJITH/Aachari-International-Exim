@@ -21,7 +21,7 @@ export default function ProductsPage() {
 
   const fetchProducts = async () => {
     try {
-      const res = await fetch('/api/products')
+      const res = await fetch('/api/products?fresh=1')
       const data = await res.json()
       if (data.success) {
         setProducts(data.data)

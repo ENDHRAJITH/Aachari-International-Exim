@@ -28,15 +28,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   useEffect(() => {
     if (isLoginPage) return
-    const token = localStorage.getItem('admin_token')
-    if (token) {
-      try {
-        const payload = JSON.parse(atob(token.split('.')[1]))
-        setAdminEmail(payload.email || 'Admin')
-      } catch {
-        setAdminEmail('Admin')
-      }
-    }
+    setAdminEmail(localStorage.getItem('admin_email') || 'Admin')
   }, [isLoginPage])
 
   useEffect(() => {
@@ -54,8 +46,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return () => { document.body.style.overflow = '' }
   }, [mobileOpen, isLoginPage])
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    await fetch('/api/admin/logout', { method: 'POST' }).catch(() => {})
     localStorage.removeItem('admin_token')
+    localStorage.removeItem('admin_email')
     router.push('/admin/login')
   }
 

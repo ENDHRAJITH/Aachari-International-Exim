@@ -14,8 +14,8 @@ from reportlab.platypus import (
 from reportlab.pdfgen import canvas
 
 # Supabase Credentials
-SUPABASE_URL = "https://wshdktvteuyjhrozviun.supabase.co"
-SUPABASE_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6IndzaGRrdHZ0ZXV5amhyb3p2aXVuIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODEwNzUzMDgsImV4cCI6MjA5NjY1MTMwOH0.CjDU7Sf4Jfe_kcJNM1Su380aJcfFH2mvsTK6xiMynWo"
+SUPABASE_URL = os.environ["NEXT_PUBLIC_SUPABASE_URL"]
+SUPABASE_KEY = os.environ["NEXT_PUBLIC_SUPABASE_ANON_KEY"]
 
 PROJECT_ROOT = os.path.abspath(os.path.join(os.path.dirname(__file__), ".."))
 OUTPUT_PDF_PATH = os.path.join(PROJECT_ROOT, "public", "catalogue.pdf")

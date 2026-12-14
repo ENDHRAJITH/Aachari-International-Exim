@@ -1,3 +1,4 @@
+import { serverError } from '@/lib/apiError'
 // File location: src/app/api/certificates/route.ts
 
 import { supabase } from '@/lib/supabase'
@@ -13,10 +14,7 @@ export async function GET() {
       .order('sort_order', { ascending: true, foreignTable: 'certificate_images' })
 
     if (error) {
-      return NextResponse.json(
-        { success: false, error: error.message },
-        { status: 500 }
-      )
+      return serverError(error)
     }
 
     return NextResponse.json({ success: true, data })

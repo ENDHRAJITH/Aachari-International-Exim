@@ -1,3 +1,4 @@
+import { jsonLdString } from '@/lib/jsonLd'
 import { Metadata } from 'next'
 import { supabase } from '@/lib/supabase'
 
@@ -202,11 +203,11 @@ export default async function ProductLayout({
     <>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdProduct) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLdProduct) }}
       />
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLdBreadcrumb) }}
+        dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLdBreadcrumb) }}
       />
       {children}
     </>

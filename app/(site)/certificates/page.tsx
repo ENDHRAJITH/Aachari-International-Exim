@@ -1,5 +1,8 @@
 import { Metadata } from 'next'
 import CertificatesSection from '@/components/certificates/CertificatesSection'
+import { getCertificates } from '@/lib/data'
+
+export const revalidate = 300
 
 export const metadata: Metadata = {
   title: 'Certificates | Aachari International Exim',
@@ -14,10 +17,11 @@ export const metadata: Metadata = {
   }
 }
 
-export default function CertificatesPage() {
+export default async function CertificatesPage() {
+  const certificates = await getCertificates()
   return (
     <div style={{  }}>
-      <CertificatesSection mode="full" />
+      <CertificatesSection mode="full" initialCertificates={certificates as any} />
     </div>
   )
 }

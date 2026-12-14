@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { jsonLdString } from '@/lib/jsonLd'
 
 interface ProductImage {
   image_url: string
@@ -20,17 +21,18 @@ interface Product {
   category: { name: string } | null
 }
 
-export default function FeaturedProducts() {
-  const [products, setProducts] = useState<Product[]>([])
-  const [loading, setLoading] = useState(true)
+export default function FeaturedProducts({ initialProducts = [] }: { initialProducts?: Product[] }) {
+  const [products, setProducts] = useState<Product[]>(initialProducts)
+  const [loading, setLoading] = useState(initialProducts.length === 0)
 
   useEffect(() => {
-    fetchFeatured()
+    if (initialProducts.length === 0) fetchFeatured()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const fetchFeatured = async () => {
     try {
-      const res = await fetch('/api/products')
+      const res = await fetch('/api/products?featured=1&limit=6')
       const data = await res.json()
       if (data.success) {
         const featured = data.data.filter((p: Product) => p.is_featured).slice(0, 6)
@@ -73,7 +75,7 @@ export default function FeaturedProducts() {
       {products.length > 0 && (
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLdString(jsonLd) }}
         />
       )}
 

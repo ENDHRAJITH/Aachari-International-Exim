@@ -133,7 +133,7 @@ export default function EditProductPage({
 
   const fetchProduct = async (id: string) => {
     try {
-      const allRes = await fetch('/api/products')
+      const allRes = await fetch('/api/products?fresh=1')
       const allData = await allRes.json()
       const product = allData.data?.find((p: any) => p.id === id)
 

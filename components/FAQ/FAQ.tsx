@@ -18,17 +18,19 @@ const categoryLabels: Record<string, string> = {
   quality: 'Quality'
 }
 
-export default function FAQ() {
-  const [faqs, setFaqs] = useState<FAQ[]>([])
-  const [loading, setLoading] = useState(true)
+export default function FAQ({ initialFaqs = [] }: { initialFaqs?: FAQ[] }) {
+  const [faqs, setFaqs] = useState<FAQ[]>(initialFaqs)
+  const [loading, setLoading] = useState(initialFaqs.length === 0)
   const [activeId, setActiveId] = useState<string | null>(null)
   const [activeCategory, setActiveCategory] = useState('all')
 
   useEffect(() => {
+    if (initialFaqs.length > 0) return
     fetch('/api/faqs')
       .then(r => r.json())
       .then(data => { if (data.success) setFaqs(data.data) })
       .finally(() => setLoading(false))
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const categories = ['all', ...Array.from(new Set(faqs.map(f => f.category)))]

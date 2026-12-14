@@ -3,6 +3,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import cloudinary from '@/lib/cloudinary'
 import { NextRequest, NextResponse } from 'next/server'
+import { isUuid, readUpload } from '@/lib/upload'
 
 // GET — list all images for a certificate
 export async function GET(
@@ -29,20 +30,25 @@ export async function POST(
 ) {
   try {
     const { id } = await params
+    if (!isUuid(id)) {
+      return NextResponse.json({ success: false, error: 'Invalid id' }, { status: 400 })
+    }
     const formData = await request.formData()
-    const files = formData.getAll('files') as File[]
+    const entries = formData.getAll('files')
 
-    if (!files.length) {
+    if (!entries.length) {
       return NextResponse.json({ success: false, error: 'No files provided' }, { status: 400 })
     }
-    for (const file of files) {
-      if (file.size > 10 * 1024 * 1024) {
-        return NextResponse.json(
-          { success: false, error: `${file.name} is over 10MB` },
-          { status: 400 }
-        )
+    if (entries.length > 20) {
+      return NextResponse.json({ success: false, error: 'Max 20 files at a time' }, { status: 400 })
+    }
+    for (const entry of entries) {
+      const check = await readUpload(entry, ['image'], 10 * 1024 * 1024)
+      if (!check.ok) {
+        return NextResponse.json({ success: false, error: check.error }, { status: 400 })
       }
     }
+    const files = entries as File[]
 
     // Does this certificate already have a primary image?
     const { data: existing } = await supabaseAdmin

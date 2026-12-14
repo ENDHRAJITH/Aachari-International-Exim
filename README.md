@@ -1,228 +1,94 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
-
-## Getting Started
-
-First, run the development server:
-
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
-```
-
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
-
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
-
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
-
-
-
-
-
-
-
-
-
-
-
-Da, clean professional README kudukuren — Coffee and Codes brand-la:
-
----
-
-```markdown
 # Aachari International Exim — Official Website
 
 > Built by [Coffee and Codes](https://github.com/coffeeandcodes) — Web Development & AI Services, Chennai.
 
-A full-stack export company website built with Next.js 14, Supabase, and Resend. Features product showcase, customer enquiry system, and admin dashboard.
+Export company website: product showcase, flipbook catalogue, certificates, customer enquiries, and an admin dashboard.
 
----
-
-## Tech Stack
+## Tech stack
 
 | Layer | Technology |
 |---|---|
-| Framework | Next.js 14 (App Router) |
+| Framework | Next.js 16 (App Router, Turbopack) + React 19 |
 | Language | TypeScript |
-| Database | Supabase (PostgreSQL) |
+| Database / Auth | Supabase (PostgreSQL + Supabase Auth) |
+| Images / video | Cloudinary |
 | Email | Resend |
-| Auth | JWT (Custom) |
-| Styling | Tailwind CSS |
+| Rate limiting | Upstash Redis |
+| Styling | Tailwind CSS 4 |
 | Deployment | Vercel |
 
----
-
-## Project Structure
+## Project structure
 
 ```
-aachari-international/
-├── app/
-│   ├── api/                    # API Routes
-│   │   ├── categories/         # Category endpoints
-│   │   ├── products/           # Product endpoints
-│   │   ├── enquiries/          # Enquiry form endpoint
-│   │   └── admin/              # Protected admin endpoints
-│   ├── layout.tsx
-│   └── page.tsx
-├── lib/
-│   ├── supabase.ts             # Supabase client
-│   ├── jwt.ts                  # JWT helpers
-│   └── resend.ts               # Email client
-├── types/
-│   └── index.ts                # TypeScript interfaces
-├── middleware.ts                # Admin route protection
-└── .env.local                  # Environment variables
+app/
+  (site)/            public pages (home, products, catalogue, certificates, faq, contact…)
+  (admin)/           admin login + dashboard (client UI)
+  api/               public GET routes + /api/admin/* (protected)
+components/          UI components (catalogue/CatalogueViewer = flipbook)
+lib/
+  adminAuth.ts       admin allow-list + session cookie helpers
+  data.ts            server-side data loaders (ISR-cached)
+  supabase.ts        anon + service-role clients
+  resend.ts          enquiry email (HTML-escaped)
+  ratelimit.ts       Upstash limiters
+proxy.ts             API origin check, admin auth, /dashboard gate (Next 16 "proxy", formerly middleware)
+scripts/
+  generate_catalogue_pdf.py   build public/catalogue.pdf from Supabase
+  optimize_catalogue.py       compress PDF + pre-render flipbook pages (WebP)
+supabase/hardening.sql        indexes + Row Level Security policies
+docs/AUDIT_REPORT.md          security / performance audit
 ```
 
----
+## Getting started
 
-## API Endpoints
-
-### Public Routes
-
-| Method | Endpoint | Description |
-|---|---|---|
-| GET | `/api/categories` | Get all categories |
-| GET | `/api/categories/[slug]` | Get single category |
-| GET | `/api/products` | Get all products |
-| GET | `/api/products/[slug]` | Get single product with specs and images |
-| GET | `/api/products?category=slug` | Filter products by category |
-| POST | `/api/enquiries` | Submit customer enquiry |
-
-### Admin Routes (Protected — JWT Required)
-
-| Method | Endpoint | Description |
-|---|---|---|
-| POST | `/api/admin/login` | Admin login — returns JWT token |
-| GET | `/api/admin/enquiries` | Get all enquiries |
-| PUT | `/api/admin/enquiries/[id]` | Update enquiry status |
-| POST | `/api/admin/products` | Create new product |
-| PUT | `/api/admin/products/[id]` | Update existing product |
-| DELETE | `/api/admin/products/[id]` | Delete product |
-
----
-
-## Database Schema
-
-6 tables in Supabase PostgreSQL:
-
-- `categories` — Product categories
-- `products` — Main product table
-- `product_images` — Multiple images per product
-- `product_specs` — Key-value product specifications
-- `enquiries` — Customer enquiry form submissions
-- `admin_users` — Admin dashboard access
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- Node.js 18+
-- Supabase account
-- Resend account
-
-### Installation
-
-**1. Clone the repository**
-```bash
-git clone https://github.com/your-username/aachari-international.git
-cd aachari-international
-```
-
-**2. Install dependencies**
 ```bash
 npm install
+cp .env.example .env.local   # fill in values (see below)
+npm run dev                  # http://localhost:3000
 ```
 
-**3. Setup environment variables**
-```bash
-cp .env.example .env.local
-```
-
-Fill in your credentials:
-```env
-NEXT_PUBLIC_SUPABASE_URL=your_supabase_url
-NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
-JWT_SECRET=your_jwt_secret
-RESEND_API_KEY=your_resend_api_key
-ADMIN_EMAIL=admin@aachari.com
-```
-
-**4. Setup database**
-
-Run the SQL schema in your Supabase SQL editor:
-```bash
-# Copy contents of schema.sql and run in Supabase SQL Editor
-```
-
-**5. Run development server**
-```bash
-npm run dev
-```
-
-Open [http://localhost:3000](http://localhost:3000)
-
----
-
-## Environment Variables
+## Environment variables
 
 | Variable | Description |
 |---|---|
 | `NEXT_PUBLIC_SUPABASE_URL` | Supabase project URL |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anonymous key |
-| `JWT_SECRET` | Secret key for JWT signing |
-| `RESEND_API_KEY` | Resend email service API key |
-| `ADMIN_EMAIL` | Email to receive enquiry notifications |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY` | Supabase anon (public) key |
+| `SUPABASE_SERVICE_ROLE_KEY` | Supabase service-role key (server only — never expose) |
+| `ADMIN_EMAILS` | **Required.** Comma-separated emails allowed into the admin panel |
+| `ADMIN_EMAIL` | Inbox that receives enquiry notifications (also used as admin if `ADMIN_EMAILS` is unset) |
+| `RESEND_API_KEY` | Resend API key |
+| `RESEND_FROM` | Sender on your verified domain, e.g. `Aachari International <noreply@aachariexim.com>` |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | Upstash Redis (rate limits) |
+| `NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME`, `CLOUDINARY_API_KEY`, `CLOUDINARY_API_SECRET` | Cloudinary uploads |
+| `INTERNAL_API_SECRET` | Optional — lets trusted server-to-server calls skip the API origin check |
 
----
+## Admin access
 
-## Development Status
+Admins sign in with Supabase Auth. Only users listed in `ADMIN_EMAILS` (or with
+`app_metadata.role = "admin"`) are accepted. The session is kept in httpOnly
+cookies and refreshed automatically.
 
-- [x] Database schema design
-- [ ] Supabase setup
-- [ ] lib/supabase.ts
-- [ ] lib/jwt.ts
-- [ ] lib/resend.ts
-- [ ] types/index.ts
-- [ ] Categories API
-- [ ] Products API
-- [ ] Enquiries API
-- [ ] Admin login API
-- [ ] Admin products CRUD
-- [ ] Admin enquiries management
-- [ ] Middleware — admin protection
-- [ ] Frontend — coming soon
+Also turn **off** public sign-ups: Supabase Dashboard → Authentication → Sign In / Providers → Email → disable "Allow new users to sign up".
 
----
+## Updating the catalogue
+
+```bash
+pip install supabase reportlab pillow requests pymupdf pikepdf
+python scripts/generate_catalogue_pdf.py   # builds public/catalogue.pdf
+python scripts/optimize_catalogue.py       # compresses it + renders public/catalogue/pages/*.webp
+```
+
+Commit both `public/catalogue.pdf` and `public/catalogue/pages/`. The flipbook
+(`/catalogue` → "View as Book", or link `/catalogue?view=book`) shows the WebP
+pages; "Download PDF" serves the compressed PDF.
+
+## Database
+
+Run `supabase/hardening.sql` in the Supabase SQL editor to add indexes and
+lock tables down with Row Level Security (public = read active rows only;
+all writes go through the admin API with the service role).
 
 ## License
 
-Private project — built and maintained by Coffee and Codes, Chennai.  
+Private project — built and maintained by Coffee and Codes, Chennai.
 All rights reserved © 2025 Aachari International Exim Pvt. Ltd.
-```
-
----
-
- 

@@ -6,6 +6,29 @@ Date: 14 Dec 2026 · Branch: `ccr-afa1ce50-v8jto3` · Stack: Next.js 16.2.9, Rea
 
 ---
 
+## ✅ Status (14 Dec 2026): code fixes applied on this branch
+
+| Item | Status |
+|---|---|
+| 1.1 Admin allow-list (`ADMIN_EMAILS`) + login check | ✅ Code done. **Supabase-la signup OFF pannanum (manual)** |
+| 1.2 Exact origin match + CSRF origin check for admin writes | ✅ |
+| 1.3 Email HTML escape + zod validation + `RESEND_FROM` | ✅ (verified domain set pannanum) |
+| 1.4 JSON-LD escaping (`lib/jsonLd.ts`) | ✅ |
+| 1.5 CSP, HSTS, Permissions-Policy on all pages; `middleware.ts` → `proxy.ts` | ✅ |
+| 1.6 Admin token → httpOnly cookies + auto refresh; `/dashboard` server gate | ✅ |
+| 1.7 Public API generic errors | ✅ |
+| 1.8 Upload type / magic-byte / UUID validation | ✅ |
+| 1.9 Keys moved to env in scripts; RLS SQL in `supabase/hardening.sql` | ✅ Code. **SQL-ah Supabase-la run pannanum (manual)** |
+| 2.1 Home / FAQ / Certificates server-rendered with ISR (5 min) | ✅ |
+| 2.2 `/api/products` lean field sets + CDN cache; `/api/rates` cached proxy | ✅ |
+| 2.3 Catalogue thumbnails via Cloudinary resize; unused public images removed; hero video 1280px + poster | ✅ |
+| 2.4 Unused deps removed (−99 packages) | ✅ |
+| 2.6 Indexes | ✅ in `supabase/hardening.sql` (run manually) |
+| 3.2–3.4 Flipbook connected, PDF 6.95 → 2.75 MB linearised, WebP pages | ✅ |
+| 2.5 Site layout server component, `catalogue/[id]` server render | ⏳ Not done yet |
+
+---
+
 ## Summary: mudhalla fix panna vendiyadhu
 
 | # | Issue | Severity | Effort |

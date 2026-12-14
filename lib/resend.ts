@@ -2,6 +2,17 @@ import { Resend } from 'resend'
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
 const ADMIN_EMAIL = process.env.ADMIN_EMAIL!
+// Use a sender on your own verified Resend domain in production, e.g.
+// RESEND_FROM="Aachari International <noreply@aachariexim.com>"
+const FROM = process.env.RESEND_FROM || 'Aachari International <onboarding@resend.dev>'
+
+/** Escape user input before putting it in the email HTML (prevents injected
+ *  links/markup — e.g. phishing — showing up in the admin's inbox). */
+function esc(value: unknown): string {
+  return String(value ?? '').replace(/[&<>"']/g, (c) => (
+    { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]!
+  ))
+}
 
 export async function sendEnquiryEmail(data: {
   name: string
@@ -12,11 +23,24 @@ export async function sendEnquiryEmail(data: {
   message: string
   productName: string
 }) {
+  const raw = data
+  data = {
+    name: esc(raw.name),
+    email: esc(raw.email),
+    phone: esc(raw.phone),
+    country: esc(raw.country),
+    city: esc(raw.city),
+    message: esc(raw.message),
+    productName: esc(raw.productName),
+  }
+  const mailto = `mailto:${esc(raw.email)}`
+  const tel = `tel:${raw.phone.replace(/[^\d+]/g, '')}`
   try {
     await resend.emails.send({
-      from: 'Aachari International <onboarding@resend.dev>',
+      from: FROM,
       to: ADMIN_EMAIL,
-      subject: `New Enquiry — ${data.productName}`,
+      replyTo: raw.email,
+      subject: `New Enquiry — ${raw.productName.replace(/[\r\n]/g, ' ').slice(0, 120)}`,
       html: `
         <!DOCTYPE html>
         <html>
@@ -59,13 +83,13 @@ export async function sendEnquiryEmail(data: {
                 <tr>
                   <td style="padding:12px 0; border-bottom:1px solid #F0EBE3; font-size:13px; color:#6B6B6B; font-weight:500; vertical-align:top;">Email</td>
                   <td style="padding:12px 0; border-bottom:1px solid #F0EBE3; font-size:14px;">
-                    <a href="mailto:${data.email}" style="color:#C1622A; text-decoration:none; font-weight:600;">${data.email}</a>
+                    <a href="${mailto}" style="color:#C1622A; text-decoration:none; font-weight:600;">${data.email}</a>
                   </td>
                 </tr>
                 <tr>
                   <td style="padding:12px 0; border-bottom:1px solid #F0EBE3; font-size:13px; color:#6B6B6B; font-weight:500; vertical-align:top;">Phone</td>
                   <td style="padding:12px 0; border-bottom:1px solid #F0EBE3; font-size:14px; color:#1A1A1A; font-weight:600;">
-                    ${data.phone ? `<a href="tel:${data.phone}" style="color:#1A1A1A; text-decoration:none; font-weight:600;">${data.phone}</a>` : '—'}
+                    ${data.phone ? `<a href="${tel}" style="color:#1A1A1A; text-decoration:none; font-weight:600;">${data.phone}</a>` : '—'}
                   </td>
                 </tr>
                 <tr>
@@ -88,7 +112,7 @@ export async function sendEnquiryEmail(data: {
 
               <!-- CTA -->
               <div style="margin-top:28px; text-align:center;">
-                <a href="mailto:${data.email}" style="display:inline-block; background-color:#C1622A; color:#ffffff; text-decoration:none; padding:13px 28px; border-radius:10px; font-size:14px; font-weight:600;">
+                <a href="${mailto}" style="display:inline-block; background-color:#C1622A; color:#ffffff; text-decoration:none; padding:13px 28px; border-radius:10px; font-size:14px; font-weight:600;">
                   Reply to ${data.name}
                 </a>
               </div>
@@ -96,7 +120,7 @@ export async function sendEnquiryEmail(data: {
 
             <!-- Footer -->
             <p style="text-align:center; font-size:11px; color:#9B9B9B; margin-top:20px;">
-              This enquiry was submitted via aachariinternational.com
+              This enquiry was submitted via aachariexim.com
             </p>
           </div>
         </body>

@@ -24,7 +24,7 @@ export default function DashboardPage() {
   const fetchData = async (token: string) => {
     try {
       const [productsRes, enquiriesRes, categoriesRes] = await Promise.all([
-        fetch('/api/products'),
+        fetch('/api/products?fresh=1'),
         fetch('/api/admin/enquiries', {
           headers: { Authorization: `Bearer ${token}` }
         }),

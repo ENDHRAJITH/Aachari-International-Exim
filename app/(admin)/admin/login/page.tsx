@@ -36,6 +36,7 @@ export default function LoginPage() {
       }
 
       localStorage.setItem('admin_token', data.token)
+      localStorage.setItem('admin_email', data.admin?.email || '')
       toast.success('Login successful!')
       router.push('/dashboard')
 
