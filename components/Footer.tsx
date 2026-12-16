@@ -567,7 +567,7 @@ const TERMS_SECTIONS: TermsSection[] = [
    FOOTER COMPONENT
 ========================================================= */
 
-export default function Footer() {
+export default function Footer({ showCertificates = false }: { showCertificates?: boolean }) {
   const [typedText, setTypedText] = useState("");
   const [activeModal, setActiveModal] = useState<LegalModalType>(null);
 
@@ -869,6 +869,7 @@ export default function Footer() {
                   </Link>
                 </li>
 
+                {showCertificates && (
                 <li>
                   <Link
                     href="/certificates"
@@ -877,6 +878,7 @@ export default function Footer() {
                     Certificates
                   </Link>
                 </li>
+                )}
 
                 <li>
                   <Link
