@@ -60,6 +60,39 @@ export default function CertificatesPage() {
   const [editingId, setEditingId] = useState<string | null>(null)
   const [form, setForm] = useState(emptyForm)
   const [managingImagesFor, setManagingImagesFor] = useState<Certificate | null>(null)
+  const [showOnSite, setShowOnSite] = useState<boolean | null>(null)
+  const [savingToggle, setSavingToggle] = useState(false)
+
+  // Public-site visibility switch for the whole Certificates section (default OFF)
+  useEffect(() => {
+    fetch('/api/admin/settings', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((d) => setShowOnSite(d.success ? !!d.data.showCertificates : false))
+      .catch(() => setShowOnSite(false))
+  }, [])
+
+  const toggleShowOnSite = async () => {
+    if (showOnSite === null || savingToggle) return
+    const next = !showOnSite
+    setSavingToggle(true)
+    setShowOnSite(next) // optimistic
+    try {
+      const res = await fetch('/api/admin/settings', {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ showCertificates: next }),
+      })
+      const d = await res.json()
+      if (!d.success) throw new Error(d.error || 'Could not save')
+      setShowOnSite(!!d.data.showCertificates)
+      toast.success(next ? 'Certificates section is now visible on the website' : 'Certificates section is now hidden from the website')
+    } catch (e) {
+      setShowOnSite(!next)
+      toast.error(e instanceof Error ? e.message : 'Could not save')
+    } finally {
+      setSavingToggle(false)
+    }
+  }
 
   useEffect(() => {
     const token = localStorage.getItem('admin_token')
@@ -241,6 +274,39 @@ export default function CertificatesPage() {
             <Plus size={16} /> Add Certificate
           </button>
         )}
+      </div>
+
+      {/* Public visibility toggle */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '16px', flexWrap: 'wrap', backgroundColor: '#ffffff', border: '1px solid #E8E0D8', borderRadius: '12px', padding: '16px 20px', marginBottom: '20px' }}>
+        <div>
+          <div style={{ fontSize: '15px', fontWeight: 700, color: '#1A1A1A' }}>Show Certificates on website</div>
+          <div style={{ fontSize: '13px', color: '#6B6B6B', marginTop: '2px' }}>
+            {showOnSite === null
+              ? 'Loading…'
+              : showOnSite
+                ? 'Visible — the Certificates page and its menu links are live on the public site.'
+                : 'Hidden — the Certificates page, menu links and sitemap entry are removed from the public site.'}
+          </div>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!showOnSite}
+          aria-label="Show Certificates section on the public website"
+          onClick={toggleShowOnSite}
+          disabled={showOnSite === null || savingToggle}
+          style={{
+            position: 'relative', width: '52px', height: '30px', borderRadius: '999px', border: 'none', flexShrink: 0,
+            backgroundColor: showOnSite ? '#C1622A' : '#D6CFC7',
+            cursor: showOnSite === null || savingToggle ? 'wait' : 'pointer',
+            opacity: showOnSite === null ? 0.6 : 1, transition: 'background-color 0.2s',
+          }}
+        >
+          <span style={{
+            position: 'absolute', top: '3px', left: showOnSite ? '25px' : '3px', width: '24px', height: '24px',
+            borderRadius: '50%', backgroundColor: '#ffffff', boxShadow: '0 1px 3px rgba(0,0,0,0.25)', transition: 'left 0.2s',
+          }} />
+        </button>
       </div>
 
       {/* Form */}

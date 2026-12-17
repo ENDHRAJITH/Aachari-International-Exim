@@ -2,6 +2,8 @@ import { Metadata } from 'next'
 import { OG_IMAGES } from '@/lib/seo'
 import CertificatesSection from '@/components/certificates/CertificatesSection'
 import { getCertificates } from '@/lib/data'
+import { getSiteSettings } from '@/lib/siteSettings'
+import { notFound } from 'next/navigation'
 
 export const revalidate = 300
 
@@ -20,6 +22,8 @@ export const metadata: Metadata = {
 }
 
 export default async function CertificatesPage() {
+  // Hidden from the public site unless turned on in Admin → Certificates.
+  if (!(await getSiteSettings()).showCertificates) notFound()
   const certificates = await getCertificates()
   return (
     <div style={{  }}>

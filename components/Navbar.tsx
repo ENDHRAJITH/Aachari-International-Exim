@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from "react";
 import { X, Menu } from "lucide-react";
 import CurrencyMarquee from "./CurrencyMarquee";
 
-const navLinks = [
+const allNavLinks = [
   { label: "Home", href: "/" },
   { label: "About", href: "/about" },
   { label: "Products", href: "/products" },
@@ -16,7 +16,10 @@ const navLinks = [
   { label: "FAQ", href: "/faq" },
 ];
 
-export default function Navbar() {
+export default function Navbar({ showCertificates = false }: { showCertificates?: boolean }) {
+  const navLinks = showCertificates
+    ? allNavLinks
+    : allNavLinks.filter((l) => l.href !== "/certificates");
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const pathname = usePathname();

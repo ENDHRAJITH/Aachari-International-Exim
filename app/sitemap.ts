@@ -1,5 +1,6 @@
 import { MetadataRoute } from 'next'
 import { supabase } from '@/lib/supabase'
+import { getSiteSettings } from '@/lib/siteSettings'
 
 const BASE_URL = 'https://aachariexim.com'
 
@@ -20,7 +21,7 @@ async function getProducts(): Promise<{ slug: string; updated_at: string | null 
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const products = await getProducts()
+  const [products, settings] = await Promise.all([getProducts(), getSiteSettings()])
 
   const latestProductUpdate = products
     .map((p) => (p.updated_at ? new Date(p.updated_at).getTime() : 0))
@@ -33,7 +34,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/catalogue`, changeFrequency: 'weekly', priority: 0.8, lastModified: catalogueDate },
     { url: `${BASE_URL}/catalogue.pdf`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE_URL}/about`, changeFrequency: 'monthly', priority: 0.8 },
-    { url: `${BASE_URL}/certificates`, changeFrequency: 'monthly', priority: 0.7 },
+    ...(settings.showCertificates
+      ? [{ url: `${BASE_URL}/certificates`, changeFrequency: 'monthly' as const, priority: 0.7 }]
+      : []),
     { url: `${BASE_URL}/contact`, changeFrequency: 'monthly', priority: 0.7 },
     { url: `${BASE_URL}/faq`, changeFrequency: 'monthly', priority: 0.6 },
     { url: `${BASE_URL}/payment-terms`, changeFrequency: 'monthly', priority: 0.5 },

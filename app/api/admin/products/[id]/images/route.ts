@@ -1,6 +1,7 @@
 import { supabaseAdmin } from '@/lib/supabase'
 import cloudinary from '@/lib/cloudinary'
 import { NextRequest, NextResponse } from 'next/server'
+import { isUuid, readUpload } from '@/lib/upload'
 
 export async function GET(
   request: NextRequest,
@@ -38,27 +39,18 @@ export async function POST(
 ) {
   try {
     const { id } = await params
+    if (!isUuid(id)) {
+      return NextResponse.json({ success: false, error: 'Invalid id' }, { status: 400 })
+    }
     const formData = await request.formData()
-    const file = formData.get('image') as File
     const isPrimary = formData.get('is_primary') === 'true'
-    const altText = (formData.get('alt_text') as string) || ''
+    const altText = String(formData.get('alt_text') ?? '').slice(0, 200)
 
-    if (!file) {
-      return NextResponse.json(
-        { success: false, error: 'No image provided' },
-        { status: 400 }
-      )
+    const upload = await readUpload(formData.get('image'), ['image'], 5 * 1024 * 1024)
+    if (!upload.ok) {
+      return NextResponse.json({ success: false, error: upload.error }, { status: 400 })
     }
-
-    if (file.size > 5 * 1024 * 1024) {
-      return NextResponse.json(
-        { success: false, error: 'Image size must be under 5MB' },
-        { status: 400 }
-      )
-    }
-
-    const bytes = await file.arrayBuffer()
-    const buffer = Buffer.from(bytes)
+    const buffer = upload.buffer
 
     // Cloudinary upload
     const uploadResult = await new Promise<any>((resolve, reject) => {
