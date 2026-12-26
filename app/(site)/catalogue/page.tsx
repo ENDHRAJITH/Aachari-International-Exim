@@ -3,6 +3,7 @@ import { OG_IMAGES } from '@/lib/seo'
 import { getCatalogueData } from '@/lib/data';
 import Link from 'next/link';
 import { Download } from 'lucide-react';
+import { sortByCategory } from '@/lib/sortByCategory';
 import { cldResize } from '@/lib/cloudinaryUrl';
 import ViewCatalogueButton from '@/components/catalogue/ViewCatalogueButton';
 
@@ -61,7 +62,7 @@ export default async function CataloguePage({
   const activeCategory = category ? categories.find((c) => c.slug === category) : undefined;
   const data = activeCategory
     ? allProducts.filter((p) => p.category_id === activeCategory.id)
-    : allProducts;
+    : sortByCategory(allProducts, categories, (p) => p.category_id);
 
   const products = ((data as RawProduct[]) ?? []).map((p) => ({
     id: p.id,

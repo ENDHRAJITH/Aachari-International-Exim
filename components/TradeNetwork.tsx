@@ -12,7 +12,7 @@ const PORTS = [
   { name: "Tuticorin", coord: [8.79, 78.13] as [number, number] },
 ];
 
-// 10 destination countries — flag (ISO2), timezone (IANA) for local day/night, currency code
+// Destination countries — flag (ISO2), timezone (IANA) for local day/night, currency code
 const DESTINATIONS = [
   {
     name: "Rotterdam",
@@ -85,6 +85,22 @@ const DESTINATIONS = [
     iso2: "de",
     tz: "Europe/Berlin",
     currency: "EUR",
+  },
+  {
+    name: "Vienna",
+    country: "Austria",
+    coord: [48.21, 16.37] as [number, number],
+    iso2: "at",
+    tz: "Europe/Vienna",
+    currency: "EUR",
+  },
+  {
+    name: "Tokyo",
+    country: "Japan",
+    coord: [35.65, 139.84] as [number, number],
+    iso2: "jp",
+    tz: "Asia/Tokyo",
+    currency: "JPY",
   },
   {
     name: "Durban",

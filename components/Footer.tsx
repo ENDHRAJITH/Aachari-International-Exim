@@ -35,7 +35,7 @@ const TERMS_SECTIONS: TermsSection[] = [
     title: "About Us",
     paragraphs: [
       "Aachari International Exim Pvt. Ltd. is an Indian export company with over a decade of domestic market experience, connecting global buyers with quality-assured products sourced from trusted Indian manufacturers and producers.",
-      "Our product range covers organic agro products, agricultural produce, fresh fruits and vegetables, food powders, bakery products, ready-to-eat foods, handicrafts, and knitted and woven garments. Sample orders, custom packaging, and private labelling are available on most products.",
+      "Our product range covers organic agro products, agricultural produce, food powders, bakery products, ready-to-eat foods, handicrafts, and knitted and woven garments. Sample orders, custom packaging, and private labelling are available on most products.",
     ],
   },
   {

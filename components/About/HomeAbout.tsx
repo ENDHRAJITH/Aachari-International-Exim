@@ -15,7 +15,7 @@ const CARDS = [
   },
   {
     title: "Where We Are Today",
-    text: "Today, our diverse product portfolio spans organic agro products, fresh fruits and vegetables, food powders, bakery products, ready-to-eat foods, handicrafts, and knitted and woven garments. We continuously expand our sourcing network to meet evolving global demands, and confidence begins with product evaluation — sample orders, customized packaging, and private labeling are available for most of our products.",
+    text: "Today, our diverse product portfolio spans organic agro products, food powders, bakery products, ready-to-eat foods, handicrafts, and knitted and woven garments. We continuously expand our sourcing network to meet evolving global demands, and confidence begins with product evaluation — sample orders, customized packaging, and private labeling are available for most of our products.",
   },
   {
     title: "Where We Are Headed",
@@ -25,7 +25,6 @@ const CARDS = [
 
 const PRODUCTS = [
   "Organic Agro Products",
-  "Fresh Fruits & Vegetables",
   "Food Powders",
   "Bakery Products",
   "Ready-to-Eat Foods",
