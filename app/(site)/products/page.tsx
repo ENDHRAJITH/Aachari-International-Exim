@@ -35,7 +35,7 @@ export default async function ProductsPage() {
         A diverse range of Indian products exported to global market
       </p>
 
-      <ProductFilter categories={categories} activeCategory="all" totalCount={products.length} />
+      <ProductFilter categories={categories} activeCategory="all" />
 
       <CategorySections categories={categories} products={products} />
     </div>
