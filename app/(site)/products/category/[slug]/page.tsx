@@ -119,7 +119,7 @@ export default async function CategoryPage({ params }: { params: Promise<{ slug:
           `${products.length} ${products.length === 1 ? 'product' : 'products'} in ${category.name}, sourced and exported from India.`}
       </p>
 
-      <ProductFilter categories={catalog.categories} activeCategory={category.slug} totalCount={catalog.products.length} />
+      <ProductFilter categories={catalog.categories} activeCategory={category.slug} />
 
       <ProductGrid products={products} />
     </div>

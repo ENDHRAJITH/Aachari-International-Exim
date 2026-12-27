@@ -8,9 +8,8 @@ interface Category {
 
 interface ProductFilterProps {
   categories: Category[]
-  /** 'all' on /products, otherwise the slug of the category page being shown. */
+  /** Slug of the category page being shown; anything else (e.g. 'all' on /products) highlights none. */
   activeCategory: string
-  totalCount: number
 }
 
 const pill = (active: boolean): React.CSSProperties => ({
@@ -32,20 +31,12 @@ const pill = (active: boolean): React.CSSProperties => ({
  * Category pills. Real links (not buttons) so search engines can crawl every
  * category page and buyers can open or share them.
  */
-export default function ProductFilter({ categories, activeCategory, totalCount }: ProductFilterProps) {
+export default function ProductFilter({ categories, activeCategory }: ProductFilterProps) {
   return (
     <nav
       aria-label="Product categories"
       style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '28px' }}
     >
-      <Link
-        href="/products"
-        style={pill(activeCategory === 'all')}
-        aria-current={activeCategory === 'all' ? 'page' : undefined}
-      >
-        {totalCount > 0 ? `All (${totalCount})` : 'All'}
-      </Link>
-
       {categories.map((cat) => (
         <Link
           key={cat.id}
