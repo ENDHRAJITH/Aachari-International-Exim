@@ -1,44 +1,30 @@
-import { Suspense } from 'react'
-import { supabase } from '@/lib/supabase'
-import ProductsClient from './ProductsClient'
-import { sortByCategory } from '@/lib/sortByCategory'
+import { Metadata } from 'next'
+import { OG_IMAGES } from '@/lib/seo'
+import ProductFilter from '@/components/products/ProductFilter'
+import CategorySections from '@/components/products/CategorySections'
+import { getProductCatalog } from '@/lib/productCatalog'
 
 export const revalidate = 60
 
-async function getProductsData() {
-  try {
-    const [productsRes, categoriesRes] = await Promise.all([
-      supabase
-        .from('products')
-        .select(`
-          *,
-          category:categories(*),
-          images:product_images(*),
-          specs:product_specs(*)
-        `)
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true }),
-      supabase
-        .from('categories')
-        .select('*')
-        .eq('is_active', true)
-        .order('sort_order', { ascending: true })
-    ])
-
-    const categories = categoriesRes.data || []
-    return {
-      // "All" view: group products by category, in the admin's category order.
-      products: sortByCategory(productsRes.data || [], categories, (p) => p.category_id ?? p.category?.id),
-      categories
-    }
-  } catch (err) {
-    console.error('Error fetching products server-side:', err)
-    return { products: [], categories: [] }
+export const metadata: Metadata = {
+  title: 'Export Products from India',
+  description: 'Browse our full range of export products — onions, moringa powder, rice, grains, and handicrafts. A diverse range of Indian products exported to global market.',
+  keywords: 'export products India, agricultural export catalog, onion exporter, moringa powder export, rice exporter India',
+  openGraph: {
+    images: OG_IMAGES,
+    title: 'Our Products | Aachari International Exim',
+    description: 'A diverse range of Indian products exported to global market.',
+    url: 'https://aachariexim.com/products',
+    siteName: 'Aachari International Exim',
+    type: 'website'
+  },
+  alternates: {
+    canonical: 'https://aachariexim.com/products'
   }
 }
 
 export default async function ProductsPage() {
-  const { products, categories } = await getProductsData()
+  const { products, categories } = await getProductCatalog()
 
   return (
     <div style={{ maxWidth: '1800px', margin: '0 auto', padding: '120px 24px 40px' }}>
@@ -49,16 +35,9 @@ export default async function ProductsPage() {
         A diverse range of Indian products exported to global market
       </p>
 
-      <Suspense fallback={
-        <div style={{ padding: '40px', textAlign: 'center', color: '#6B6B6B' }}>
-          Loading products...
-        </div>
-      }>
-        <ProductsClient
-          initialProducts={products}
-          initialCategories={categories}
-        />
-      </Suspense>
+      <ProductFilter categories={categories} activeCategory="all" totalCount={products.length} />
+
+      <CategorySections categories={categories} products={products} />
     </div>
   )
 }

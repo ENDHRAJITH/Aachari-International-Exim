@@ -7,6 +7,15 @@ const BASE_URL = 'https://aachariexim.com'
 // Rebuild at most once an hour (was: two DB queries on every crawler hit).
 export const revalidate = 3600
 
+async function getCategories(): Promise<{ slug: string }[]> {
+  try {
+    const { data } = await supabase.from('categories').select('slug').eq('is_active', true).order('sort_order')
+    return (data ?? []).filter((c) => c.slug)
+  } catch {
+    return []
+  }
+}
+
 async function getProducts(): Promise<{ slug: string; updated_at: string | null }[]> {
   try {
     const { data } = await supabase
@@ -21,7 +30,7 @@ async function getProducts(): Promise<{ slug: string; updated_at: string | null 
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  const [products, settings] = await Promise.all([getProducts(), getSiteSettings()])
+  const [products, categories, settings] = await Promise.all([getProducts(), getCategories(), getSiteSettings()])
 
   const latestProductUpdate = products
     .map((p) => (p.updated_at ? new Date(p.updated_at).getTime() : 0))
@@ -42,8 +51,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/payment-terms`, changeFrequency: 'monthly', priority: 0.5 },
   ]
 
-  // Category filters (/products?category=…) are client-side views of /products
-  // and canonicalise to it, so they are intentionally NOT listed here.
+  const categoryRoutes: MetadataRoute.Sitemap = categories.map((c) => ({
+    url: `${BASE_URL}/products/category/${encodeURIComponent(c.slug)}`,
+    lastModified: catalogueDate,
+    changeFrequency: 'weekly' as const,
+    priority: 0.85,
+  }))
+
   const productRoutes: MetadataRoute.Sitemap = products.map((p) => ({
     url: `${BASE_URL}/products/${encodeURIComponent(p.slug)}`,
     lastModified: p.updated_at ? new Date(p.updated_at) : undefined,
@@ -51,5 +65,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }))
 
-  return [...staticRoutes, ...productRoutes]
+  return [...staticRoutes, ...categoryRoutes, ...productRoutes]
 }

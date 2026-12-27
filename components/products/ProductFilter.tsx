@@ -1,4 +1,4 @@
-'use client'
+import Link from 'next/link'
 
 interface Category {
   id: string
@@ -8,93 +8,54 @@ interface Category {
 
 interface ProductFilterProps {
   categories: Category[]
+  /** 'all' on /products, otherwise the slug of the category page being shown. */
   activeCategory: string
-  onFilter: (slug: string) => void
   totalCount: number
-  loading?: boolean
 }
 
-export default function ProductFilter({
-  categories,
-  activeCategory,
-  onFilter,
-  totalCount,
-  loading = false
-}: ProductFilterProps) {
-  if (loading) {
-    return (
-      <div style={{
-        display: 'flex',
-        alignItems: 'center',
-        gap: '8px',
-        flexWrap: 'wrap',
-        marginBottom: '28px'
-      }}>
-        {[84, 120, 110, 95, 130].map((width, i) => (
-          <div
-            key={i}
-            style={{
-              width: `${width}px`,
-              height: '35px',
-              borderRadius: '20px',
-              backgroundColor: '#F0EBE3',
-              animation: 'pulse 1.5s infinite'
-            }}
-          />
-        ))}
-        <style>{`@keyframes pulse { 0%,100%{opacity:1} 50%{opacity:0.5} }`}</style>
-      </div>
-    )
-  }
+const pill = (active: boolean): React.CSSProperties => ({
+  display: 'inline-block',
+  padding: '8px 18px',
+  borderRadius: '20px',
+  border: '1.5px solid',
+  borderColor: active ? '#C1622A' : '#E8E0D8',
+  backgroundColor: active ? '#C1622A' : '#ffffff',
+  color: active ? '#ffffff' : '#1A1A1A',
+  fontSize: '13px',
+  fontWeight: 500,
+  textDecoration: 'none',
+  whiteSpace: 'nowrap',
+  transition: 'all 0.15s',
+})
 
+/**
+ * Category pills. Real links (not buttons) so search engines can crawl every
+ * category page and buyers can open or share them.
+ */
+export default function ProductFilter({ categories, activeCategory, totalCount }: ProductFilterProps) {
   return (
-    <div style={{
-      display: 'flex',
-      alignItems: 'center',
-      gap: '8px',
-      flexWrap: 'wrap',
-      marginBottom: '28px'
-    }}>
-      {/* All button */}
-      <button
-        onClick={() => onFilter('all')}
-        style={{
-          padding: '8px 18px',
-          borderRadius: '20px',
-          border: '1.5px solid',
-          borderColor: activeCategory === 'all' ? '#C1622A' : '#E8E0D8',
-          backgroundColor: activeCategory === 'all' ? '#C1622A' : '#ffffff',
-          color: activeCategory === 'all' ? '#ffffff' : '#1A1A1A',
-          fontSize: '13px',
-          fontWeight: 500,
-          cursor: 'pointer',
-          transition: 'all 0.15s'
-        }}
+    <nav
+      aria-label="Product categories"
+      style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', marginBottom: '28px' }}
+    >
+      <Link
+        href="/products"
+        style={pill(activeCategory === 'all')}
+        aria-current={activeCategory === 'all' ? 'page' : undefined}
       >
         {totalCount > 0 ? `All (${totalCount})` : 'All'}
-      </button>
+      </Link>
 
-      {/* Category buttons */}
       {categories.map((cat) => (
-        <button
+        <Link
           key={cat.id}
-          onClick={() => onFilter(cat.slug)}
-          style={{
-            padding: '8px 18px',
-            borderRadius: '20px',
-            border: '1.5px solid',
-            borderColor: activeCategory === cat.slug ? '#C1622A' : '#E8E0D8',
-            backgroundColor: activeCategory === cat.slug ? '#C1622A' : '#ffffff',
-            color: activeCategory === cat.slug ? '#ffffff' : '#1A1A1A',
-            fontSize: '13px',
-            fontWeight: 500,
-            cursor: 'pointer',
-            transition: 'all 0.15s'
-          }}
+          href={`/products/category/${encodeURIComponent(cat.slug)}`}
+          style={pill(activeCategory === cat.slug)}
+          aria-current={activeCategory === cat.slug ? 'page' : undefined}
         >
           {cat.name}
-        </button>
+        </Link>
       ))}
-    </div>
+    </nav>
   )
 }
