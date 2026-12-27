@@ -375,7 +375,7 @@ export default function ProductDetailClient({
           {initialProduct.category && (
             <>
               <ChevronRight size={12} />
-              <Link href={`/products?category=${initialProduct.category.slug}`} style={{ color: '#9B9B9B', textDecoration: 'none' }}>
+              <Link href={`/products/category/${encodeURIComponent(initialProduct.category.slug)}`} style={{ color: '#9B9B9B', textDecoration: 'none' }}>
                 {initialProduct.category.name}
               </Link>
             </>
@@ -452,7 +452,7 @@ export default function ProductDetailClient({
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
               {initialProduct.category && (
                 <Link
-                  href={`/products?category=${initialProduct.category.slug}`}
+                  href={`/products/category/${encodeURIComponent(initialProduct.category.slug)}`}
                   style={{
                     display: 'inline-flex', alignItems: 'center', gap: '6px',
                     backgroundColor: '#C1622A18', color: '#C1622A',

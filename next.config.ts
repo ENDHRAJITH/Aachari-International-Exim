@@ -42,6 +42,17 @@ const nextConfig: NextConfig = {
       { protocol: 'https', hostname: 'images.unsplash.com', port: '', pathname: '/**' },
     ],
   },
+  async redirects() {
+    return [
+      {
+        // Old filter URLs (/products?category=spices) now have real category pages.
+        source: '/products',
+        has: [{ type: 'query', key: 'category', value: '(?<cat>[A-Za-z0-9_-]+)' }],
+        destination: '/products/category/:cat',
+        permanent: true,
+      },
+    ]
+  },
   async headers() {
     return [
       { source: '/:path*', headers: securityHeaders },
