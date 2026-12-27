@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { supabase } from '@/lib/supabase'
 import ProductsClient from './ProductsClient'
+import { sortByCategory } from '@/lib/sortByCategory'
 
 export const revalidate = 60
 
@@ -24,9 +25,11 @@ async function getProductsData() {
         .order('sort_order', { ascending: true })
     ])
 
+    const categories = categoriesRes.data || []
     return {
-      products: productsRes.data || [],
-      categories: categoriesRes.data || []
+      // "All" view: group products by category, in the admin's category order.
+      products: sortByCategory(productsRes.data || [], categories, (p) => p.category_id ?? p.category?.id),
+      categories
     }
   } catch (err) {
     console.error('Error fetching products server-side:', err)

@@ -12,64 +12,8 @@ const PORTS = [
   { name: "Tuticorin", coord: [8.79, 78.13] as [number, number] },
 ];
 
-// 10 destination countries — flag (ISO2), timezone (IANA) for local day/night, currency code
+// Destination countries — flag (ISO2), timezone (IANA) for local day/night, currency code
 const DESTINATIONS = [
-  {
-    name: "Rotterdam",
-    country: "Netherlands",
-    coord: [51.92, 4.48] as [number, number],
-    iso2: "nl",
-    tz: "Europe/Amsterdam",
-    currency: "EUR",
-  },
-  {
-    name: "Dubai",
-    country: "United Arab Emirates",
-    coord: [25.01, 55.06] as [number, number],
-    iso2: "ae",
-    tz: "Asia/Dubai",
-    currency: "AED",
-  },
-  {
-    name: "Jeddah",
-    country: "Saudi Arabia",
-    coord: [21.49, 39.19] as [number, number],
-    iso2: "sa",
-    tz: "Asia/Riyadh",
-    currency: "SAR",
-  },
-  {
-    name: "Singapore",
-    country: "Singapore",
-    coord: [1.27, 103.85] as [number, number],
-    iso2: "sg",
-    tz: "Asia/Singapore",
-    currency: "SGD",
-  },
-  {
-    name: "New York",
-    country: "United States",
-    coord: [40.71, -74.0] as [number, number],
-    iso2: "us",
-    tz: "America/New_York",
-    currency: "USD",
-  },
-  {
-    name: "London",
-    country: "United Kingdom",
-    coord: [51.51, -0.13] as [number, number],
-    iso2: "gb",
-    tz: "Europe/London",
-    currency: "GBP",
-  },
-  {
-    name: "Sydney",
-    country: "Australia",
-    coord: [-33.87, 151.21] as [number, number],
-    iso2: "au",
-    tz: "Australia/Sydney",
-    currency: "AUD",
-  },
   {
     name: "Port Klang",
     country: "Malaysia",
@@ -77,6 +21,14 @@ const DESTINATIONS = [
     iso2: "my",
     tz: "Asia/Kuala_Lumpur",
     currency: "MYR",
+  },
+  {
+    name: "Vienna",
+    country: "Austria",
+    coord: [48.21, 16.37] as [number, number],
+    iso2: "at",
+    tz: "Europe/Vienna",
+    currency: "EUR",
   },
   {
     name: "Hamburg",
@@ -87,12 +39,12 @@ const DESTINATIONS = [
     currency: "EUR",
   },
   {
-    name: "Durban",
-    country: "South Africa",
-    coord: [-29.86, 31.02] as [number, number],
-    iso2: "za",
-    tz: "Africa/Johannesburg",
-    currency: "ZAR",
+    name: "Tokyo",
+    country: "Japan",
+    coord: [35.65, 139.84] as [number, number],
+    iso2: "jp",
+    tz: "Asia/Tokyo",
+    currency: "JPY",
   },
 ];
 
